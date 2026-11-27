@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { CustomFontNotes, FontAdders } from '../components/FontTools';
 import { PlateSvg } from '../components/PlatePreview';
-import { Check, choiceClass, cx, LockIcon, Pill, SectionTitle, Segmented, StubButton, TextField } from '../components/ui';
-import { FONT_GROUPS, FONTS } from '../lib/fonts';
-import { useLayout } from '../lib/measure';
+import { QuickTemplates } from '../components/QuickTemplates';
+import { Check, choiceClass, cx, LockIcon, Pill, SectionTitle, Segmented, TextField } from '../components/ui';
+import { FONT_GROUPS, FONTS, type FontDef, type FontGroup } from '../lib/fonts';
+import { useLayoutState } from '../lib/measure';
 import { BRONZE_BG_SWATCHES, BRONZE_TEXT_SWATCHES, PALETTES } from '../lib/palettes';
-import { choosePaper, cmText, PRESETS, plateSizeMm } from '../lib/size';
+import { checkCmInput, choosePaper, cmText, defaultSizeName, PRESETS, plateSizeMm } from '../lib/size';
 import type { PlateStyle, PrintMode } from '../lib/types';
 import { useStore } from '../store';
 
@@ -80,7 +82,10 @@ function ContentSection() {
           <TextField id="role" label="Chức vụ" value={content.role} onChange={(role) => patch({ role })} />
         </div>
       ) : (
-        <TextField id="single" label="Nội dung (1 dòng)" value={content.single} onChange={(single) => patch({ single })} />
+        <div className="flex flex-col gap-3">
+          <TextField id="single" label="Nội dung (1 dòng)" value={content.single} onChange={(single) => patch({ single })} />
+          <QuickTemplates />
+        </div>
       )}
       <div className="flex flex-wrap gap-x-5 gap-y-2">
         <Check checked={style.upper} onChange={() => patchStyle({ upper: !style.upper })}>
@@ -97,44 +102,58 @@ function ContentSection() {
 function FontSection() {
   const fontId = useStore((s) => s.style.fontId);
   const patch = useStore((s) => s.patchStyle);
+  const customFonts = useStore((s) => s.customFonts);
+  const removeFont = useStore((s) => s.removeFont);
+  const selected = customFonts.find((f) => f.id === fontId);
+  const groups: FontGroup[] = customFonts.length ? ['Font của bạn', ...FONT_GROUPS] : FONT_GROUPS;
+
+  const row = (f: FontDef) => {
+    const on = f.id === fontId;
+    return (
+      <div key={f.id} className="flex items-center gap-1.5">
+        <button
+          type="button"
+          aria-pressed={on}
+          onClick={() => patch({ fontId: f.id })}
+          className={cx('box-border flex h-[46px] min-w-0 flex-1 items-center justify-between gap-3 rounded-[10px] px-3', choiceClass(on))}
+        >
+          <span className="whitespace-nowrap text-[17px] leading-tight text-ink" style={{ fontFamily: f.family, fontWeight: f.weight }}>
+            TRẦN VĂN ÂN
+          </span>
+          <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] font-medium text-ink3">
+            <span className="truncate">{f.label}</span>
+            {f.isDefault && <span className="rounded-full bg-yellow px-1.5 py-px text-[10px] font-bold text-ink">Mặc định</span>}
+            {f.custom && !f.vietnameseOk && <span className="rounded-full bg-err-bg px-1.5 py-px text-[10px] font-bold text-err-fg">Thiếu dấu</span>}
+          </span>
+        </button>
+        {f.custom && (
+          <button
+            type="button"
+            onClick={() => removeFont(f.id)}
+            aria-label={`Xoá font ${f.label}`}
+            title="Xoá font này khỏi máy"
+            className="inline-flex size-8 flex-none items-center justify-center rounded-lg border-0 bg-transparent text-[18px] leading-none text-muted hover:bg-err-bg hover:text-err-fg"
+          >
+            ×
+          </button>
+        )}
+      </div>
+    );
+  };
+
   return (
     <section className="flex flex-col gap-3">
       <SectionTitle>2 · Font chữ</SectionTitle>
       <div className="flex max-h-[312px] flex-col gap-1.5 overflow-y-auto rounded-[10px] border border-line bg-surface2 p-1.5">
-        {FONT_GROUPS.map((g) => (
+        {groups.map((g) => (
           <div key={g} className="flex flex-col gap-1.5">
             <div className="px-1.5 pb-0.5 pt-2 text-[11px] font-bold uppercase tracking-[.05em] text-muted">{g}</div>
-            {FONTS.filter((f) => f.group === g).map((f) => {
-              const on = f.id === fontId;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => patch({ fontId: f.id })}
-                  className={cx('box-border flex h-[46px] w-full items-center justify-between gap-3 rounded-[10px] px-3', choiceClass(on))}
-                >
-                  <span className="whitespace-nowrap text-[17px] leading-tight text-ink" style={{ fontFamily: f.family, fontWeight: f.weight }}>
-                    TRẦN VĂN ÂN
-                  </span>
-                  <span className="flex items-center gap-1.5 whitespace-nowrap text-[12px] font-medium text-ink3">
-                    {f.label}
-                    {f.isDefault && <span className="rounded-full bg-yellow px-1.5 py-px text-[10px] font-bold text-ink">Mặc định</span>}
-                  </span>
-                </button>
-              );
-            })}
+            {(g === 'Font của bạn' ? customFonts : FONTS.filter((f) => f.group === g)).map(row)}
           </div>
         ))}
       </div>
-      <div className="flex flex-wrap gap-2">
-        <StubButton phase={2} className="flex-[1_1_auto]">
-          + Tải font (.ttf, .otf)
-        </StubButton>
-        <StubButton phase={2} className="flex-[1_1_auto]">
-          + Dùng font cài trên máy
-        </StubButton>
-      </div>
+      {selected && <CustomFontNotes font={selected} />}
+      <FontAdders />
       <p className="m-0 text-[12px] leading-normal text-muted">
         Danh sách hiển thị bằng font tương đương miễn phí. Muốn ra đúng Times New Roman, Arial, Trajan... hãy dùng font cài trên máy hoặc tải font. App cảnh báo nếu font thiếu dấu tiếng Việt.
       </p>
@@ -146,46 +165,119 @@ function SizeSection() {
   const style = useStore((s) => s.style);
   const patch = useStore((s) => s.patchStyle);
   const setCustom = useStore((s) => s.setCustomSize);
+  const saved = useStore((s) => s.savedSizes);
+  const saveSize = useStore((s) => s.saveSize);
+  const applySaved = useStore((s) => s.applySavedSize);
+  const deleteSaved = useStore((s) => s.deleteSavedSize);
   const size = useMemo(() => plateSizeMm(style), [style]);
   const custom = style.presetId === 'custom';
+  const wText = custom ? style.customW : cmText(size.w);
+  const hText = custom ? style.customH : cmText(size.h);
+  const wCheck = checkCmInput(wText);
+  const hCheck = checkCmInput(hText);
+  const valid = wCheck.ok && hCheck.ok;
+  const activeSaved = custom ? saved.find((z) => z.w === size.w && z.h === size.h) : undefined;
+
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState('');
+  const startNaming = () => {
+    setName(defaultSizeName(size.w, size.h));
+    setNaming(true);
+  };
+  const submit = () => {
+    if (saveSize(name.trim() || defaultSizeName(size.w, size.h), size.w, size.h)) setNaming(false);
+  };
+
+  const sizeBtn = (on: boolean) =>
+    cx(
+      'h-9 whitespace-nowrap rounded-lg px-2 text-[13px] font-medium',
+      on ? 'border-[1.5px] border-brand bg-brand-tint text-brand-dark' : 'border border-field bg-white text-ink',
+    );
+
   return (
     <section className="flex flex-col gap-3">
       <SectionTitle>3 · Kích thước đơn vị</SectionTitle>
       <div className="flex flex-wrap gap-2">
         {PRESETS.map((p) => {
-          const on = style.presetId === p.id;
+          const on = style.presetId === p.id && (p.id !== 'custom' || !activeSaved);
           return (
-            <button
-              key={p.id}
-              type="button"
-              aria-pressed={on}
-              onClick={() => patch({ presetId: p.id })}
-              className={cx(
-                'h-9 flex-[1_1_calc(50%-4px)] whitespace-nowrap rounded-lg px-2 text-[13px] font-medium',
-                on ? 'border-[1.5px] border-brand bg-brand-tint text-brand-dark' : 'border border-field bg-white text-ink',
-              )}
-            >
+            <button key={p.id} type="button" aria-pressed={on} onClick={() => patch({ presetId: p.id })} className={cx(sizeBtn(on), 'flex-[1_1_calc(50%-4px)]')}>
               {p.label}
             </button>
           );
         })}
-        <StubButton phase={2} className="flex-[1_1_calc(50%-4px)]">
+        {saved.map((z) => {
+          const on = activeSaved?.id === z.id;
+          return (
+            <div key={z.id} className="flex flex-[1_1_calc(50%-4px)] items-center gap-0.5">
+              <button type="button" aria-pressed={on} onClick={() => applySaved(z.id)} className={cx(sizeBtn(on), 'min-w-0 flex-1 truncate')} title={defaultSizeName(z.w, z.h)}>
+                {z.name}
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteSaved(z.id)}
+                aria-label={`Xoá kích thước ${z.name}`}
+                className="inline-flex size-7 flex-none items-center justify-center rounded-lg border-0 bg-transparent text-[16px] leading-none text-muted hover:bg-err-bg hover:text-err-fg"
+              >
+                ×
+              </button>
+            </div>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => (naming ? setNaming(false) : startNaming())}
+          disabled={!valid}
+          aria-expanded={naming}
+          className="h-9 min-w-0 flex-[1_1_calc(50%-4px)] whitespace-nowrap rounded-lg border-[1.5px] border-dashed border-[#9a958a] bg-white px-2 text-[13px] font-semibold text-brand-dark disabled:opacity-40"
+        >
           + Lưu kích thước này
-        </StubButton>
+        </button>
       </div>
-      <div className="flex items-end gap-2">
-        <div className="flex-1">
-          <TextField id="wcm" label="Rộng (cm)" inputMode="decimal" value={custom ? style.customW : cmText(size.w)} onChange={(v) => setCustom('w', v)} />
+      {naming && (
+        <div className="flex flex-col gap-2 rounded-lg bg-page p-2.5">
+          <label htmlFor="size-name" className="text-[12px] font-medium text-ink2">
+            Tên kích thước
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="size-name"
+              type="text"
+              value={name}
+              maxLength={40}
+              autoFocus
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  submit();
+                }
+                if (e.key === 'Escape') setNaming(false);
+              }}
+              className="box-border h-9 min-w-0 flex-1 rounded-lg border border-field bg-white px-3 text-[13px]"
+            />
+            <button type="button" onClick={submit} className="h-9 rounded-lg border-0 bg-brand px-3 text-[13px] font-semibold text-white">
+              Lưu
+            </button>
+            <button type="button" onClick={() => setNaming(false)} className="h-9 rounded-lg border border-field bg-white px-3 text-[13px] font-semibold">
+              Huỷ
+            </button>
+          </div>
         </div>
-        <span aria-hidden="true" className="pb-2.5 text-muted">
+      )}
+      <div className="flex items-start gap-2">
+        <div className="flex-1">
+          <TextField id="wcm" label="Rộng (cm)" inputMode="decimal" value={wText} onChange={(v) => setCustom('w', v)} error={custom && !wCheck.ok ? wCheck.message : undefined} />
+        </div>
+        <span aria-hidden="true" className="pt-[34px] text-muted">
           ×
         </span>
         <div className="flex-1">
-          <TextField id="hcm" label="Cao (cm)" inputMode="decimal" value={custom ? style.customH : cmText(size.h)} onChange={(v) => setCustom('h', v)} />
+          <TextField id="hcm" label="Cao (cm)" inputMode="decimal" value={hText} onChange={(v) => setCustom('h', v)} error={custom && !hCheck.ok ? hCheck.message : undefined} />
         </div>
       </div>
       <p className="m-0 text-[12px] leading-normal text-muted">
-        * Kích thước nhỏ 15 × 9 cm là ước lượng. Sửa hai ô số cho đúng chuẩn đơn vị rồi bấm "Lưu kích thước này". Danh sách lưu trên máy này.
+        * Kích thước nhỏ 15 × 9 cm là ước lượng. Sửa hai ô số cho đúng chuẩn đơn vị rồi bấm "Lưu kích thước này". Danh sách lưu trên máy này. Gõ số có dấu phẩy hoặc dấu chấm đều được.
       </p>
     </section>
   );
@@ -297,7 +389,7 @@ function PreviewPane() {
   const mica = style.type === 'mica';
   const mode: PrintMode = mica ? style.mode : 'single';
   const fold = mode === 'fold';
-  const layout = useLayout(style, content);
+  const { layout, ready } = useLayoutState(style, content);
   const paper = choosePaper(layout.w, layout.h, mode);
 
   const totalH = fold ? 2 * layout.h : layout.h;
@@ -324,7 +416,7 @@ function PreviewPane() {
       </div>
 
       <div className="flex min-h-[640px] flex-1 flex-col items-center justify-center gap-4 bg-stage p-6">
-        <div className="relative bg-white shadow-[0_1px_2px_rgba(0,0,0,.12),0_8px_24px_rgba(0,0,0,.10)]">
+        <div className={cx('relative bg-white shadow-[0_1px_2px_rgba(0,0,0,.12),0_8px_24px_rgba(0,0,0,.10)]', !ready && 'invisible')}>
           <PlateSvg layout={layout} mode={mode} pxPerMm={pxPerMm} />
           {fold && (
             <>
@@ -348,9 +440,7 @@ function PreviewPane() {
             </Pill>
           ))}
         </div>
-        {!layout.font.vietnameseOk && (
-          <Pill level="err">Font {layout.font.short} thiếu dấu tiếng Việt, chọn font khác</Pill>
-        )}
+        {layout.font.custom && !layout.font.custom.embeddable && <Pill level="warn">Font này không cho nhúng vào file PDF</Pill>}
       </div>
 
       {tip && (

@@ -1,6 +1,7 @@
 import coverage from './fontCoverage.generated.json';
+import { glyphSetFromRanges, type GlyphSet } from './glyphs';
 
-export type FontGroup = 'Sans-serif' | 'Serif' | 'Chữ viết tay';
+export type FontGroup = 'Font của bạn' | 'Sans-serif' | 'Serif' | 'Chữ viết tay';
 
 export interface FontDef {
   id: string;
@@ -12,20 +13,33 @@ export interface FontDef {
   /** CSS family of the free, self-hosted equivalent. */
   family: string;
   weight: number;
-  /** Average glyph width in em for UPPERCASE text. Only an estimate: Phase 2 replaces it with real measurement. */
+  /** Average glyph width in em for UPPERCASE text. Only used when canvas measurement is unavailable (unit tests). */
   k: number;
   isDefault?: boolean;
   /** Free equivalent actually used for rendering. */
   substitute: string;
-  /** true when every precomposed Vietnamese letter exists in the bundled font (see scripts/check-vietnamese-glyphs.mjs). */
+  /** true when every precomposed Vietnamese letter exists in the font (bundled: scripts/check-vietnamese-glyphs.mjs; custom: read from the file). */
   vietnameseOk: boolean;
+  /** Every character the font can draw. */
+  glyphs?: GlyphSet;
+  /** Set for fonts the user added (uploaded file or installed on this computer). */
+  custom?: CustomFontInfo;
 }
 
-type Cov = Record<string, { missingCount: number }>;
+export interface CustomFontInfo {
+  source: 'upload' | 'local';
+  fileName: string;
+  /** false when the OS/2 fsType flags say the vendor forbids embedding the font in documents */
+  embeddable: boolean;
+  /** Vietnamese letters the font lacks (empty = fully usable) */
+  missingVietnamese: string[];
+}
+
+type Cov = Record<string, { missingCount: number; ranges: string }>;
 const cov = coverage as Cov;
 const vn = (id: string) => (cov[id] ? cov[id].missingCount === 0 : false);
 
-const raw: Omit<FontDef, 'vietnameseOk'>[] = [
+const raw: Omit<FontDef, 'vietnameseOk' | 'glyphs'>[] = [
   { id: 'sans', label: 'Sans-serif · đậm, hẹp', short: 'Sans-serif đậm', group: 'Sans-serif', family: "Anton, Impact, sans-serif", weight: 400, k: 0.5, isDefault: true, substitute: 'Anton' },
   { id: 'arial', label: 'Arial', short: 'Arial', group: 'Sans-serif', family: "Arimo, Arial, sans-serif", weight: 700, k: 0.72, substitute: 'Arimo' },
   { id: 'helv', label: 'Helvetica', short: 'Helvetica', group: 'Sans-serif', family: "Inter, Helvetica, sans-serif", weight: 700, k: 0.74, substitute: 'Inter' },
@@ -42,8 +56,18 @@ const raw: Omit<FontDef, 'vietnameseOk'>[] = [
   { id: 'corsiva', label: 'Monotype Corsiva', short: 'Monotype Corsiva', group: 'Chữ viết tay', family: "'Dancing Script', cursive", weight: 700, k: 0.62, substitute: 'Dancing Script' },
 ];
 
-export const FONTS: FontDef[] = raw.map((f) => ({ ...f, vietnameseOk: vn(f.id) }));
+export const FONTS: FontDef[] = raw.map((f) => ({
+  ...f,
+  vietnameseOk: vn(f.id),
+  glyphs: cov[f.id] ? glyphSetFromRanges(cov[f.id].ranges) : undefined,
+}));
 export const DEFAULT_FONT_ID = 'sans';
-export const getFont = (id: string): FontDef => FONTS.find((f) => f.id === id) ?? FONTS[0];
+/** Fonts the user added in this browser (see customFonts.ts). Kept here so getFont() stays synchronous. */
+const customRegistry = new Map<string, FontDef>();
+export const registerCustomFont = (f: FontDef) => void customRegistry.set(f.id, f);
+export const unregisterCustomFont = (id: string) => void customRegistry.delete(id);
+export const isCustomFontId = (id: string) => id.startsWith('cf-');
+
+export const getFont = (id: string): FontDef => customRegistry.get(id) ?? FONTS.find((f) => f.id === id) ?? FONTS[0];
 
 export const FONT_GROUPS: FontGroup[] = ['Sans-serif', 'Serif', 'Chữ viết tay'];

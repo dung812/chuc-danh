@@ -41,7 +41,7 @@ export interface FitNote {
   text: string;
   level: NoteLevel;
   field: 'rank' | 'name' | 'role' | 'single';
-  kind?: 'shrink' | 'wrap' | 'overflow';
+  kind?: 'shrink' | 'wrap' | 'overflow' | 'glyph' | 'empty';
   /** font-size ratio after shrinking (1 = base size), set when kind is 'shrink' */
   ratio?: number;
 }

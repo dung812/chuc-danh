@@ -49,12 +49,19 @@ export function TextField({
   value,
   onChange,
   inputMode,
+  error,
+  placeholder,
+  maxLength,
 }: {
   id: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
   inputMode?: 'text' | 'decimal';
+  /** red message under the box; also marks the box as invalid for screen readers */
+  error?: string;
+  placeholder?: string;
+  maxLength?: number;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -65,10 +72,19 @@ export function TextField({
         id={id}
         type="text"
         inputMode={inputMode}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-err` : undefined}
         value={value}
         onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
-        className="box-border h-10 w-full rounded-lg border border-field bg-white px-3 text-[14px]"
+        className={cx('box-border h-10 w-full rounded-lg bg-white px-3 text-[14px]', error ? 'border-[1.5px] border-err-fg' : 'border border-field')}
       />
+      {error && (
+        <span id={`${id}-err`} role="alert" className="text-[12px] font-medium text-err-fg">
+          {error}
+        </span>
+      )}
     </div>
   );
 }

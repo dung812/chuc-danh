@@ -32,6 +32,7 @@ export function PlateSvg({ layout, mode = 'single', pxPerMm }: { layout: PlateLa
             textAnchor="middle"
             dominantBaseline="central"
             fill={layout.textColor}
+            opacity={l.placeholder ? 0.35 : undefined}
             fontFamily={layout.font.family}
             fontWeight={layout.font.weight}
             fontSize={l.fontSize}

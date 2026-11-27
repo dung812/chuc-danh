@@ -7,7 +7,7 @@ Read `docs/SPEC.md` first (locked requirements) and `AGENTS.md` (conventions).
 | # | Phase | Result the user can see |
 |---|---|---|
 | 1 | Scaffold + UI shell | **DONE.** App runs, 3 screens per design, live mm-based preview, 14 self-hosted fonts |
-| 2 | Editor complete + first deploy | Real editor features, settings remembered, live link on Cloudflare Pages for the unit managers |
+| 2 | Editor complete + first deploy | **CODE DONE, deploy waits for the owner.** Real editor features, settings remembered; the live link needs the owner to connect GitHub + Cloudflare (docs/DEPLOY.md) |
 | 3 | PDF and printing | Real PDF (1 mặt / gập đôi / 2 trang), "In ngay", verified on a physical print |
 | 4 | Excel import | Real .xlsx import, copies per person, merged PDF of the whole list |
 | 5 | Other formats + colour accuracy | ZIP / SVG / PNG, CMYK + outline for workshops, colour test page and per-unit calibration |
@@ -22,25 +22,26 @@ mm-based layout engine (`src/lib/layout.ts`) with unit tests; canvas text measur
 (`src/lib/measure.ts`); self-hosted fonts with a verified Vietnamese coverage script
 (`npm run check:fonts`). Import and Export screens use sample data. Buttons for later phases show a toast
 "Tính năng này sẽ làm ở Phase N".
+Review fixes made at the start of Phase 2: stub messages now name the right phase (PDF 3, merged list 4, ZIP/SVG/PNG/CMYK 5); the "first row is a header" checkbox is no longer a dead control; import rows are keyboard accessible; the element reset moved into `@layer base` (it used to override every Tailwind font size/weight on buttons and inputs, so the UI did not match the design); text is normalised to NFC.
 
-## Phase 2 — Editor complete + first deploy
+## Phase 2 — Editor complete + first deploy (code done; step 5 is the owner's)
 Goal: the Editor screen is fully real; the app is live for managers to try.
 1. **Persistence.** Persist last-used style and content to `localStorage` (Zustand `persist`, versioned key, safe fallback on corrupt data). "Lưu kích thước này" saves a named custom size (name defaults to `W × H cm`), listed next to the presets, deletable.
 2. **Quick templates.** For 1-line mode add a "Mẫu nhanh" chip row: BAN TỔ CHỨC, BAN CHÍNH TRỊ, BAN THAM MƯU, BAN HẬU CẦN, BAN KỸ THUẬT, ĐẠI BIỂU, KHÁCH MỜI, CHỦ TỌA, THƯ KÝ. One click fills the text. User can add/remove their own chips (stored locally). Free typing always works.
-3. **Fonts.** (a) Upload .ttf/.otf: register with the FontFace API, read glyph coverage and the embedding permission (OS/2 `fsType`) with `opentype.js` or `fontkit` (lazy-loaded), show a clear warning if embedding is restricted. (b) "Dùng font cài trên máy": Local Font Access API (`queryLocalFonts`) with a font picker; hide or explain gracefully when unsupported. (c) **Glyph warning**: before showing "ready", check every character of the current text(s) against the chosen font (bundled fonts: use `fontCoverage.generated.json`; uploaded/local fonts: check real cmap); show a red chip naming the missing characters. Missing glyphs must never silently render in a fallback font.
+3. **Fonts.** (a) Upload .ttf/.otf: register with the FontFace API, read glyph coverage and the embedding permission (OS/2 `fsType`) with `fontkit` (lazy-loaded; chosen over opentype.js because it also reads WOFF2/TTC and will serve Phase 3/5 for advances and outlines), show a clear warning if embedding is restricted. Added beyond the first draft: added fonts are kept in IndexedDB so they survive a reload (`src/lib/customFonts.ts`), and can be deleted. (b) "Dùng font cài trên máy": Local Font Access API (`queryLocalFonts`) with a font picker; hide or explain gracefully when unsupported. (c) **Glyph warning**: before showing "ready", check every character of the current text(s) against the chosen font (bundled fonts: use `fontCoverage.generated.json`; uploaded/local fonts: check real cmap); show a red chip naming the missing characters. Missing glyphs must never silently render in a fallback font.
 4. **Editor polish.** Keyboard accessible controls, input validation for custom size (min/max, comma or dot), sensible empty-text handling (placeholder plate), respect `prefers-reduced-motion`, no layout jumps when fonts load.
-5. **First deploy** (see `docs/DEPLOY.md`): connect the repo to Cloudflare Pages (build `npm run build`, output `dist`, Node 22). Add `public/_headers` (security headers + long cache for hashed assets, no cache for `index.html`). Verify the `*.pages.dev` URL on another machine and on a network that blocks nothing; write the URL in the final report.
+5. **First deploy** (see `docs/DEPLOY.md`; **needs the owner's GitHub and Cloudflare accounts, an agent cannot do it**): connect the repo to Cloudflare Pages (build `npm run build`, output `dist`, Node 22). Add `public/_headers` (security headers + long cache for hashed assets, no cache for `index.html`). Verify the `*.pages.dev` URL on another machine and on a network that blocks nothing; write the URL in the final report.
 
 Checkpoints:
-- [ ] `npm run typecheck`, `npm test`, `npm run build` pass; new logic has unit tests (persistence migration, size saving, glyph check, quick templates).
-- [ ] Reload the page: last style/content/saved sizes are restored; clearing localStorage never crashes the app.
-- [ ] Type `NGUYỄN THỊ HOÀNG DIỆP`, `ƯỚC`, `ĐẶNG` in every bundled font: no missing-glyph warning; upload a font without Vietnamese: warning names the missing letters.
-- [ ] Quick template chips work in 1-line mode, custom chips persist after reload.
-- [ ] Live `pages.dev` URL loads, fonts come from the same origin (no request to Google), offline use is not required yet (Phase 6).
+- [x] `npm run typecheck`, `npm test`, `npm run build` pass; new logic has unit tests (persistence migration, size saving, glyph check, quick templates).
+- [x] Reload the page: last style/content/saved sizes are restored; clearing localStorage never crashes the app. (headless Chrome, incl. 5 kinds of corrupt data)
+- [ ] Type `NGUYỄN THỊ HOÀNG DIỆP`, `ƯỚC`, `ĐẶNG` in every bundled font: no missing-glyph warning; upload a font without Vietnamese: warning names the missing letters. (14 fonts, headless Chrome)
+- [x] Quick template chips work in 1-line mode, custom chips persist after reload.
+- [ ] **Owner step, not yet done:** live `pages.dev` URL loads, fonts come from the same origin (no request to Google), offline use is not required yet (Phase 6).
 
 ## Phase 3 — PDF and printing
 Goal: a PDF whose physical size is exact and whose look matches the preview.
-1. **Spike first (report before building everything):** with `pdf-lib` + a fontkit build, produce one A4 PDF of one plate using a bundled font with the string `NGUYỄN THỊ HOÀNG DIỆP`. Decide how to embed fonts (the fontsource packages ship woff/woff2; check whether the fontkit used by `pdf-lib` reads them, otherwise ship TTF copies under an OFL-compatible licence) and how the preview's measurement (`measure.ts`) is made identical to the PDF's text widths (prefer measuring glyph advances from the font file for both). Report the decision in Vietnamese.
+1. **Spike first (report before building everything):** with `pdf-lib` + a fontkit build, produce one A4 PDF of one plate using a bundled font with the string `NGUYỄN THỊ HOÀNG DIỆP`. Decide how to embed fonts (the fontsource packages ship woff/woff2; fontkit is already a dependency since Phase 2, lazy-loaded and able to read woff2: consider using it for advances and outlines instead of a second parser; check whether the fontkit used by `pdf-lib` reads them, otherwise ship TTF copies under an OFL-compatible licence) and how the preview's measurement (`measure.ts`) is made identical to the PDF's text widths (prefer measuring glyph advances from the font file for both). Report the decision in Vietnamese.
 2. **Renderer.** Draw from `PlateLayout` (mm) to PDF: plate, frame, text, optional fold line, crop marks, 3 mm bleed. Modes: 1 mặt, Gập đôi (W × 2H, top rotated 180°, auto paper A5/A4/A3 portrait/landscape), 2 trang (dán). RGB only in this phase. Lazy-load the PDF code (it must not be in the first-load bundle).
 3. **"In ngay"** (Editor and Export): open a print view with `@page { size: <paper>; margin: 0 }`, scale 100%, background graphics on; show the print tips. Print only the plate sheet (use the existing `.no-print` helper).
 4. **Copies:** "Số bản" field (default 1) for the single-plate flow; PDF repeats the plate N times (N pages, or N cells if you implement tiling, but do not over-build).

@@ -156,7 +156,7 @@ export function ExportScreen() {
           <button
             type="button"
             disabled={!n}
-            onClick={() => notify('Tạo file PDF thật sẽ làm ở Phase 3 (SVG, PNG, ZIP ở Phase 4).')}
+            onClick={() => notify(ex.format === 'pdf' ? (shop ? 'PDF cho xưởng (CMYK, chữ thành nét) sẽ làm ở Phase 5. PDF thường làm ở Phase 3.' : 'Tạo file PDF thật sẽ làm ở Phase 3. PDF gộp cả danh sách làm ở Phase 4.') : 'ZIP, SVG và PNG sẽ làm ở Phase 5.')}
             className="h-12 rounded-lg border-0 bg-brand text-[15px] font-semibold text-white disabled:opacity-40"
           >
             {fmt.btn(n)}

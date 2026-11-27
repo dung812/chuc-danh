@@ -21,6 +21,8 @@ function personStatus(style: PlateStyle, p: Person): Status {
   const miss = missingField(style, content);
   if (miss) return { level: 'err', label: `Thiếu ${miss}` };
   const notes = computeLayout(style, content, canvasMeasurer).notes;
+  const glyph = notes.find((n) => n.kind === 'glyph');
+  if (glyph) return { level: 'err', label: 'Font thiếu chữ' };
   if (notes.some((n) => n.level === 'err')) return { level: 'err', label: 'Chữ tràn khung' };
   // a few percent of shrinking is normal; only flag rows that shrink a lot or wrap
   const strong = notes.find((n) => n.kind === 'wrap' || (n.kind === 'shrink' && (n.ratio ?? 1) < SHRINK_FLAG));
@@ -41,7 +43,7 @@ export function ImportScreen() {
   const go = useStore((s) => s.go);
   const notify = useStore((s) => s.notify);
 
-  const fontsV = useFontsReady(style.fontId, people.flatMap((p) => [p.rank, p.name, p.role]));
+  const { version: fontsV } = useFontsReady(style.fontId, people.flatMap((p) => [p.rank, p.name, p.role]));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const rows = useMemo(() => people.map((p) => ({ p, st: personStatus(style, p) })), [people, style, fontsV]);
   const count = (l: NoteLevel) => rows.filter((r) => r.st.level === l).length;
@@ -117,7 +119,7 @@ export function ImportScreen() {
                 </select>
               </div>
             ))}
-            <Check checked onChange={() => {}}>
+            <Check checked onChange={() => notify('Đổi cách đọc dòng đầu sẽ làm ở Phase 4.')}>
               Dòng đầu là tiêu đề cột
             </Check>
           </div>
@@ -151,7 +153,17 @@ export function ImportScreen() {
           {rows.map(({ p, st }, i) => (
             <div
               key={p.id}
+              role="button"
+              tabIndex={0}
+              aria-pressed={p.id === preview.id}
+              aria-label={`Xem trước dòng ${i + 1}: ${p.name}`}
               onClick={() => setPreview(p.id)}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  setPreview(p.id);
+                }
+              }}
               className={`${grid} box-border h-11 cursor-pointer border-b border-line2 px-5 ${p.id === preview.id ? 'bg-brand-tint' : ''}`}
             >
               <input

@@ -1,4 +1,5 @@
 import { getFont, type FontDef } from './fonts';
+import { missingGlyphs } from './glyphs';
 import { getPalette } from './palettes';
 import { plateSizeMm } from './size';
 import type { FitNote, PlateContent, PlateStyle } from './types';
@@ -13,7 +14,7 @@ export interface TextMeasurer {
   widthEm(text: string, font: FontDef): number;
 }
 
-/** Phase 1 estimate (average glyph width per font). Phase 2 swaps in real glyph advances. */
+/** Rough estimate (average glyph width per font); only used by unit tests and when canvas measurement is unavailable. */
 export const estimateMeasurer: TextMeasurer = {
   widthEm: (text, font) => Math.max([...text].length, 3) * font.k,
 };
@@ -21,6 +22,8 @@ export const estimateMeasurer: TextMeasurer = {
 export interface PositionedLine {
   field: 'rank' | 'name' | 'role' | 'single';
   text: string;
+  /** true when the field is empty and `text` is only a hint ("HỌ VÀ TÊN"). Previews draw it faded; exporters must NOT draw it. */
+  placeholder?: boolean;
   /** mm */
   fontSize: number;
   /** vertical centre of the line box, mm from the top of the plate */
@@ -40,6 +43,8 @@ export interface PlateLayout {
   font: FontDef;
   lines: PositionedLine[];
   notes: FitNote[];
+  /** characters of the drawn text that the font cannot draw (also reported in `notes`) */
+  missing: string[];
 }
 
 export const LINE_HEIGHT = 1.2;
@@ -48,6 +53,9 @@ const WRAP_BELOW = 0.6; // shrink ratio under which the role wraps to 2 lines
 const BASE = { rank: 0.13, name: 0.3, role: 0.115, single: 0.34 } as const;
 
 const upperVi = (s: string) => s.toLocaleUpperCase('vi');
+
+const PLACEHOLDER = { rank: 'CẤP BẬC', name: 'HỌ VÀ TÊN', role: 'CHỨC VỤ', single: 'NỘI DUNG' } as const;
+const FIELD_LABEL = { rank: 'cấp bậc', name: 'họ và tên', role: 'chức vụ', single: 'nội dung' } as const;
 
 /** Split at the space closest to the middle so both halves are of similar length. */
 export function splitBalanced(text: string): string[] {
@@ -69,6 +77,9 @@ export function splitBalanced(text: string): string[] {
 interface Fit {
   fontSize: number;
   rows: string[];
+  placeholder: boolean;
+  /** characters of this field the font cannot draw */
+  missing: string[];
 }
 
 function fitLine(
@@ -83,21 +94,28 @@ function fitLine(
   m: TextMeasurer,
   notes: FitNote[],
 ): Fit {
+  const placeholder = !text.trim();
+  if (placeholder) {
+    text = PLACEHOLDER[field];
+    notes.push({ field, level: 'warn', kind: 'empty', text: `Chưa nhập ${FIELD_LABEL[field]}` });
+  }
+  const missing = placeholder ? [] : missingGlyphs(text, font.glyphs);
+  const done = (fontSize: number, rows: string[]): Fit => ({ fontSize, rows, placeholder, missing });
   const avail = plateW * FILL;
   const ratio = Math.min(1, avail / m.widthEm(text, font) / base);
   if (!autofit) {
     if (ratio < 1) notes.push({ field, level: 'err', kind: 'overflow', text: `${label} tràn khung` });
-    return { fontSize: base, rows: [text] };
+    return done(base, [text]);
   }
   if (canWrap && ratio < WRAP_BELOW) {
     const rows = splitBalanced(text);
     const widest = Math.max(...rows.map((r) => m.widthEm(r, font)));
     const fontSize = Math.min(base * 0.8, avail / widest);
     notes.push({ field, level: 'warn', kind: 'wrap', text: `${label} xuống 2 dòng` });
-    return { fontSize, rows };
+    return done(fontSize, rows);
   }
   if (ratio < 0.97) notes.push({ field, level: 'warn', kind: 'shrink', ratio, text: `${label} co còn ${Math.round(ratio * 100)}%` });
-  return { fontSize: base * ratio, rows: [text] };
+  return done(base * ratio, [text]);
 }
 
 export function computeLayout(style: PlateStyle, content: PlateContent, measurer: TextMeasurer = estimateMeasurer): PlateLayout {
@@ -109,7 +127,8 @@ export function computeLayout(style: PlateStyle, content: PlateContent, measurer
   const textColor = mica ? pal.fg : style.textColor;
   const frameColor = mica ? textColor : style.frameLinked ? style.textColor : style.frameColor;
 
-  const T = (s: string) => (style.upper ? upperVi(s || '') : s || '');
+  // NFC: Excel / Mac text may arrive with separate tone marks; the font and the glyph check expect composed letters
+  const T = (s: string) => (style.upper ? upperVi(s || '') : s || '').normalize('NFC');
   const notes: FitNote[] = [];
 
   const blocks: { field: PositionedLine['field']; fit: Fit }[] = [];
@@ -119,6 +138,11 @@ export function computeLayout(style: PlateStyle, content: PlateContent, measurer
     blocks.push({ field: 'role', fit: fitLine('role', 'Chức vụ', T(content.role), h * BASE.role, true, w, font, style.autofit, measurer, notes) });
   } else {
     blocks.push({ field: 'single', fit: fitLine('single', 'Nội dung', T(content.single), h * BASE.single, false, w, font, style.autofit, measurer, notes) });
+  }
+  const missing = [...new Set(blocks.flatMap((b) => b.fit.missing))];
+  if (missing.length) {
+    const first = blocks.find((b) => b.fit.missing.length)!.field;
+    notes.push({ field: first, level: 'err', kind: 'glyph', text: `Font ${font.short} thiếu chữ: ${missing.slice(0, 12).join(' ')}${missing.length > 12 ? ' ...' : ''}` });
   }
   if (!notes.length) notes.push({ field: 'name', level: 'ok', text: 'Chữ vừa khung, giữ cỡ chuẩn' });
 
@@ -130,7 +154,7 @@ export function computeLayout(style: PlateStyle, content: PlateContent, measurer
   const lines: PositionedLine[] = [];
   blocks.forEach((b, i) => {
     b.fit.rows.forEach((row, r) => {
-      lines.push({ field: b.field, text: row, fontSize: b.fit.fontSize, cy: y + b.fit.fontSize * LINE_HEIGHT * (r + 0.5) });
+      lines.push({ field: b.field, text: row, placeholder: b.fit.placeholder || undefined, fontSize: b.fit.fontSize, cy: y + b.fit.fontSize * LINE_HEIGHT * (r + 0.5) });
     });
     y += heights[i] + gap;
   });
@@ -146,6 +170,7 @@ export function computeLayout(style: PlateStyle, content: PlateContent, measurer
     font,
     lines,
     notes,
+    missing,
   };
 }
 

@@ -1,0 +1,22 @@
+# Cloudflare Pages response headers (https://developers.cloudflare.com/pages/configuration/headers/).
+# Also a readable record of what a plain static server should send.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  # Everything is served from the site itself: no CDN, no analytics, nothing to call out to.
+  # 'unsafe-inline' for styles only because React sets style="" attributes; scripts stay 'self'.
+  # blob: / data: are needed for fonts the user adds and for files generated in the browser (PDF, ZIP, PNG).
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+
+# The page itself must always be re-checked so a new deploy shows up at once.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+
+# Vite puts a content hash in every file name under /assets, so they never change: cache for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

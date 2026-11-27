@@ -57,11 +57,26 @@ if (probe) {
   process.exit(0);
 }
 
+/** [32,33,34,40] -> "20-22,28" */
+function toRanges(cps) {
+  const sorted = [...new Set(cps)].sort((a, b) => a - b);
+  const parts = [];
+  for (let i = 0; i < sorted.length; ) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
+    parts.push(i === j ? sorted[i].toString(16) : `${sorted[i].toString(16)}-${sorted[j].toString(16)}`);
+    i = j + 1;
+  }
+  return parts.join(',');
+}
+
 const out = {};
 let anyMissing = false;
 for (const f of FONTS) {
   const dir = path.join(FS, f.pkg, 'files');
-  const files = fs.readdirSync(dir).filter((n) => n.endsWith(`-${f.wt}-normal.woff2`));
+  // Only the subsets imported by src/fonts.css count: the browser never loads the others.
+  const subsetRe = new RegExp(`^${f.pkg}-(latin|latin-ext|vietnamese)-${f.wt}-normal\.woff2$`);
+  const files = fs.readdirSync(dir).filter((n) => subsetRe.test(n));
   const have = new Set();
   for (const n of files) {
     const font = fontkit.create(fs.readFileSync(path.join(dir, n)));
@@ -75,6 +90,8 @@ for (const f of FONTS) {
     missingCount: missing.length,
     missingUpperCount: missingUpper.length,
     missing: missing.map((cp) => String.fromCodePoint(cp)).join(''),
+    // every code point the font can draw, as hex ranges ("20-7e,a0-17f"), used by the glyph warning
+    ranges: toRanges([...have]),
   };
   if (missing.length) anyMissing = true;
 }

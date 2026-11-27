@@ -5,8 +5,8 @@ import type { PlateContent, PlateStyle } from './types';
 
 /**
  * Real text measurement through a 2D canvas, using the exact font the preview draws with.
- * Phase 2 replaces this with glyph advances read from the font file (fontkit / opentype.js) so that
- * the PDF exporter and the preview share one measurement even for uploaded fonts.
+ * Phase 3 decides whether the PDF exporter can use these same numbers or needs glyph advances read from the font
+ * file (fontkit); the preview and the PDF must end up with one measurement (see docs/PLAN.md, Phase 3 spike).
  */
 let ctx: CanvasRenderingContext2D | null | undefined;
 const getCtx = () => {
@@ -34,11 +34,12 @@ export const canvasMeasurer: TextMeasurer = {
 const upperVi = (s: string) => s.toLocaleUpperCase('vi');
 
 /**
- * Loads the font (with the glyph subsets needed for `texts`) and returns a counter that changes when loading
- * finishes, so layouts measured with a fallback font get recomputed.
+ * Loads the font (with the glyph subsets needed for `texts`). `version` changes when loading finishes, so layouts
+ * measured with a fallback font get recomputed; `ready` is false until the chosen font has loaded once, so the
+ * preview can stay hidden instead of jumping when the real font arrives.
  */
-export function useFontsReady(fontId: string, texts: string[]): number {
-  const [version, setVersion] = useState(0);
+export function useFontsReady(fontId: string, texts: string[]): { version: number; ready: boolean } {
+  const [state, setState] = useState({ version: 0, loadedFont: '' });
   const key = texts.join('\n');
   useEffect(() => {
     let alive = true;
@@ -47,17 +48,20 @@ export function useFontsReady(fontId: string, texts: string[]): number {
     document.fonts
       .load(spec, sample)
       .catch(() => undefined)
-      .then(() => alive && setVersion((v) => v + 1));
+      .then(() => alive && setState((s) => ({ version: s.version + 1, loadedFont: fontId })));
     return () => {
       alive = false;
     };
   }, [fontId, key]);
-  return version;
+  return { version: state.version, ready: state.loadedFont === fontId };
 }
 
 /** Layout of one plate, measured with the real font. */
-export function useLayout(style: PlateStyle, content: PlateContent): PlateLayout {
-  const v = useFontsReady(style.fontId, [content.rank, content.name, content.role, content.single]);
+export function useLayoutState(style: PlateStyle, content: PlateContent): { layout: PlateLayout; ready: boolean } {
+  const { version, ready } = useFontsReady(style.fontId, [content.rank, content.name, content.role, content.single]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => computeLayout(style, content, canvasMeasurer), [style, content, v]);
+  const layout = useMemo(() => computeLayout(style, content, canvasMeasurer), [style, content, version]);
+  return { layout, ready };
 }
+
+export const useLayout = (style: PlateStyle, content: PlateContent): PlateLayout => useLayoutState(style, content).layout;
