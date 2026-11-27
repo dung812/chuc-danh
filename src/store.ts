@@ -6,11 +6,25 @@ import { DEFAULT_FONT_ID, FONTS, isCustomFontId, type FontDef } from './lib/font
 import { defaultPersisted, migrate, sanitize, STORAGE_KEY, STORAGE_VERSION, type PersistedState } from './lib/persist';
 import { addSavedSize, cmText, defaultSizeName, plateSizeMm, removeSavedSize, type SavedSize } from './lib/size';
 import { addTemplate, DEFAULT_TEMPLATES, removeTemplate } from './lib/templates';
-import type { PlateContent, PlateStyle, Person } from './lib/types';
+import type { PlateLayout } from './lib/layout';
+import type { SheetOptions } from './lib/sheet';
+import type { PlateContent, PlateStyle, Person, PrintMode } from './lib/types';
 
 export type Screen = 'editor' | 'import' | 'export';
 export type Purpose = 'print' | 'shop';
 export type ExportFormat = 'pdf' | 'zip' | 'svg' | 'png';
+
+/** What the browser print view shows: plates already laid out, how many copies of each, and the sheet options. */
+export interface PrintJob {
+  items: { layout: PlateLayout; copies: number }[];
+  mode: PrintMode;
+  options: SheetOptions;
+}
+
+/** Where the Export screen takes its plates from: the one plate being edited, or the Excel list. */
+export type ExportSource = 'editor' | 'list';
+
+export const MAX_COPIES = 200;
 
 export interface ExportOptions {
   purpose: Purpose;
@@ -51,10 +65,17 @@ interface State {
   selectedIds: string[];
   previewId: string;
   tip: boolean;
+  /** "Số bản" of the plate in the editor */
+  copies: number;
+  exportSource: ExportSource;
+  printJob: PrintJob | null;
   export: ExportOptions;
   toast: string | null;
 
   go: (s: Screen) => void;
+  openExport: (source: ExportSource) => void;
+  setCopies: (n: number) => void;
+  setPrintJob: (j: PrintJob | null) => void;
   patchStyle: (p: Partial<PlateStyle>) => void;
   patchContent: (p: Partial<PlateContent>) => void;
   /** typing in a size box switches to "Tuỳ chỉnh" and keeps the other dimension */
@@ -117,10 +138,16 @@ export const useStore = create<State>()(
   selectedIds: samplePeople.filter((p) => p.rank && p.name && p.role).map((p) => p.id),
   previewId: 'p3',
   tip: false,
+  copies: 1,
+  exportSource: 'editor',
+  printJob: null,
   export: { purpose: 'print', format: 'pdf', color: 'rgb', outline: false, foldLine: false, crop: false, bleed: false, fileName: 'bang-chuc-danh' },
   toast: null,
 
   go: (screen) => set({ screen }),
+  openExport: (exportSource) => set({ screen: 'export', exportSource }),
+  setCopies: (n) => set({ copies: Math.min(MAX_COPIES, Math.max(1, Math.floor(Number.isFinite(n) ? n : 1))) }),
+  setPrintJob: (printJob) => set({ printJob }),
   patchStyle: (p) => set((s) => ({ style: { ...s.style, ...p } })),
   patchContent: (p) => set((s) => ({ content: { ...s.content, ...p } })),
   setCustomSize: (axis, value) =>

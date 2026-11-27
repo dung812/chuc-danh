@@ -20,8 +20,12 @@ export interface FontDef {
   substitute: string;
   /** true when every precomposed Vietnamese letter exists in the font (bundled: scripts/check-vietnamese-glyphs.mjs; custom: read from the file). */
   vietnameseOk: boolean;
+  /** Height of the capital letters in em. The layout centres the capitals of each line on the line's centre and stores the resulting baseline, so preview, print and PDF agree on every platform. */
+  capHeight: number;
   /** Every character the font can draw. */
   glyphs?: GlyphSet;
+  /** @fontsource package of a bundled font (its woff2 files are embedded in PDFs) */
+  pkg?: string;
   /** Set for fonts the user added (uploaded file or installed on this computer). */
   custom?: CustomFontInfo;
 }
@@ -35,11 +39,11 @@ export interface CustomFontInfo {
   missingVietnamese: string[];
 }
 
-type Cov = Record<string, { missingCount: number; ranges: string }>;
+type Cov = Record<string, { missingCount: number; ranges: string; pkg: string; metrics: { capHeight: number } }>;
 const cov = coverage as Cov;
 const vn = (id: string) => (cov[id] ? cov[id].missingCount === 0 : false);
 
-const raw: Omit<FontDef, 'vietnameseOk' | 'glyphs'>[] = [
+const raw: Omit<FontDef, 'vietnameseOk' | 'glyphs' | 'capHeight' | 'pkg'>[] = [
   { id: 'sans', label: 'Sans-serif · đậm, hẹp', short: 'Sans-serif đậm', group: 'Sans-serif', family: "Anton, Impact, sans-serif", weight: 400, k: 0.5, isDefault: true, substitute: 'Anton' },
   { id: 'arial', label: 'Arial', short: 'Arial', group: 'Sans-serif', family: "Arimo, Arial, sans-serif", weight: 700, k: 0.72, substitute: 'Arimo' },
   { id: 'helv', label: 'Helvetica', short: 'Helvetica', group: 'Sans-serif', family: "Inter, Helvetica, sans-serif", weight: 700, k: 0.74, substitute: 'Inter' },
@@ -60,6 +64,8 @@ export const FONTS: FontDef[] = raw.map((f) => ({
   ...f,
   vietnameseOk: vn(f.id),
   glyphs: cov[f.id] ? glyphSetFromRanges(cov[f.id].ranges) : undefined,
+  pkg: cov[f.id]?.pkg,
+  capHeight: cov[f.id]?.metrics.capHeight ?? 0.7,
 }));
 export const DEFAULT_FONT_ID = 'sans';
 /** Fonts the user added in this browser (see customFonts.ts). Kept here so getFont() stays synchronous. */

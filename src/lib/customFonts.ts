@@ -35,12 +35,16 @@ export function fontId(data: ArrayBuffer): string {
 }
 
 const faces = new Map<string, FontFace>();
+/** File bytes of the fonts added in this session, needed again when a PDF embeds them. */
+const bytesById = new Map<string, ArrayBuffer>();
+export const getCustomFontBytes = (id: string): ArrayBuffer | undefined => bytesById.get(id);
 
 interface ParsedFont {
   label: string;
   weight: number;
   codePoints: number[];
   embeddable: boolean;
+  capHeight: number;
 }
 
 /** Reads the font file (TTF, OTF, WOFF, WOFF2, TTC). Throws FontError when it is not a usable font. */
@@ -62,6 +66,7 @@ export async function parseFontFile(data: ArrayBuffer): Promise<ParsedFont> {
     label: font.fullName || font.familyName || '',
     weight,
     codePoints: font.characterSet,
+    capHeight: ((font.capHeight || font.glyphForCodePoint(72).bbox.maxY || 0.7 * font.unitsPerEm) / font.unitsPerEm),
     // fsType bit 1: "Restricted license embedding" = the vendor forbids putting the font into documents
     embeddable: !os2?.fsType?.noEmbedding,
   };
@@ -96,9 +101,11 @@ export async function installFont(stored: StoredFont): Promise<FontDef> {
     k: 0.7,
     substitute: label,
     vietnameseOk: missing.length === 0,
+    capHeight: p.capHeight,
     glyphs,
     custom: { source: stored.source, fileName: stored.fileName, embeddable: p.embeddable, missingVietnamese: missing },
   };
+  bytesById.set(stored.id, stored.data);
   registerCustomFont(def);
   return def;
 }
@@ -107,6 +114,7 @@ export function uninstallFont(id: string) {
   const face = faces.get(id);
   if (face) document.fonts.delete(face);
   faces.delete(id);
+  bytesById.delete(id);
   unregisterCustomFont(id);
 }
 

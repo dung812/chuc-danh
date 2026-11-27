@@ -6,9 +6,11 @@ import { Check, choiceClass, cx, LockIcon, Pill, SectionTitle, Segmented, TextFi
 import { FONT_GROUPS, FONTS, type FontDef, type FontGroup } from '../lib/fonts';
 import { useLayoutState } from '../lib/measure';
 import { BRONZE_BG_SWATCHES, BRONZE_TEXT_SWATCHES, PALETTES } from '../lib/palettes';
-import { checkCmInput, choosePaper, cmText, defaultSizeName, PRESETS, plateSizeMm } from '../lib/size';
+import { checkCmInput, cmText, defaultSizeName, PRESETS, plateSizeMm } from '../lib/size';
 import type { PlateStyle, PrintMode } from '../lib/types';
-import { useStore } from '../store';
+import { printNow } from '../lib/actions';
+import { sheetPaper } from '../lib/sheet';
+import { MAX_COPIES, useStore } from '../store';
 
 export function EditorScreen() {
   return (
@@ -385,12 +387,19 @@ function PreviewPane() {
   const tip = useStore((s) => s.tip);
   const toggleTip = useStore((s) => s.toggleTip);
   const go = useStore((s) => s.go);
+  const openExport = useStore((s) => s.openExport);
+  const copies = useStore((s) => s.copies);
+  const setCopies = useStore((s) => s.setCopies);
+  const foldLine = useStore((s) => s.export.foldLine);
+  const crop = useStore((s) => s.export.crop);
+  const bleed = useStore((s) => s.export.bleed);
+  const [copiesText, setCopiesText] = useState(String(copies));
 
   const mica = style.type === 'mica';
   const mode: PrintMode = mica ? style.mode : 'single';
   const fold = mode === 'fold';
   const { layout, ready } = useLayoutState(style, content);
-  const paper = choosePaper(layout.w, layout.h, mode);
+  const paper = sheetPaper(layout.w, layout.h, mode, { foldLine, crop, bleed });
 
   const totalH = fold ? 2 * layout.h : layout.h;
   const pxPerMm = Math.min(760 / layout.w, (fold ? 540 : 500) / totalH);
@@ -444,19 +453,46 @@ function PreviewPane() {
       </div>
 
       {tip && (
-        <div className="no-print border-t border-[#f0dc9b] bg-[#fff8e1] px-6 py-3 text-[13px] leading-normal text-ink2">
-          Sẽ mở hộp thoại in của trình duyệt: khổ giấy {paper.label} đã đặt sẵn, lề 0, tỉ lệ 100%. Bạn chọn máy in và bật In màu.
+        <div className="no-print flex items-start gap-3 border-t border-[#f0dc9b] bg-[#fff8e1] px-6 py-3 text-[13px] leading-normal text-ink2">
+          <span className="flex-1">
+            Hộp thoại in của trình duyệt: khổ giấy {paper.label} đã đặt sẵn, lề 0. Bạn chọn máy in, bật <strong>In màu</strong>, để tỉ lệ <strong>100%</strong> (không chọn "Vừa trang"), rồi in thử 1 tờ trước.
+          </span>
+          <button type="button" onClick={toggleTip} aria-label="Đóng gợi ý" className="size-6 flex-none rounded border-0 bg-transparent text-[18px] leading-none text-ink3">
+            ×
+          </button>
         </div>
       )}
       <div className="no-print flex flex-wrap items-center gap-3 border-t border-line bg-white px-6 py-3.5">
         <span className="min-w-[240px] flex-1 text-[13px] text-ink3">{footer}</span>
+        <label className="flex items-center gap-2 text-[13px] font-medium text-ink2">
+          Số bản
+          <input
+            type="text"
+            inputMode="numeric"
+            value={copiesText}
+            maxLength={3}
+            onChange={(e) => {
+              const t = e.target.value.replace(/D/g, '');
+              setCopiesText(t);
+              if (t) setCopies(parseInt(t, 10));
+            }}
+            onBlur={() => setCopiesText(String(copies))}
+            aria-describedby="copies-hint"
+            className="box-border h-10 w-16 rounded-lg border border-field bg-white px-2 text-center text-[14px]"
+          />
+          <span id="copies-hint" className="sr-only">
+            Từ 1 đến {MAX_COPIES} bản
+          </span>
+        </label>
         <button type="button" onClick={() => go('import')} className="inline-flex h-10 items-center rounded-lg border border-field bg-white px-4 text-[14px] font-semibold">
           Nhập nhiều người từ Excel
         </button>
         <button
           type="button"
-          aria-pressed={tip}
-          onClick={toggleTip}
+          onClick={() => {
+            if (!tip) toggleTip();
+            printNow('editor');
+          }}
           className="inline-flex h-10 items-center gap-2 rounded-lg border border-field bg-white px-4 text-[14px] font-semibold"
         >
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F1D1A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -466,7 +502,7 @@ function PreviewPane() {
           </svg>
           In ngay
         </button>
-        <button type="button" onClick={() => go('export')} className="inline-flex h-10 items-center rounded-lg border-0 bg-brand px-5 text-[14px] font-semibold text-white">
+        <button type="button" onClick={() => openExport('editor')} className="inline-flex h-10 items-center rounded-lg border-0 bg-brand px-5 text-[14px] font-semibold text-white">
           Xuất file
         </button>
       </div>

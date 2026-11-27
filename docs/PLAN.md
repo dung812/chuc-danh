@@ -7,14 +7,13 @@ Read `docs/SPEC.md` first (locked requirements) and `AGENTS.md` (conventions).
 | # | Phase | Result the user can see |
 |---|---|---|
 | 1 | Scaffold + UI shell | **DONE.** App runs, 3 screens per design, live mm-based preview, 14 self-hosted fonts |
-| 2 | Editor complete + first deploy | **CODE DONE, deploy waits for the owner.** Real editor features, settings remembered; the live link needs the owner to connect GitHub + Cloudflare (docs/DEPLOY.md) |
-| 3 | PDF and printing | Real PDF (1 mặt / gập đôi / 2 trang), "In ngay", verified on a physical print |
+| 2 | Editor complete + first deploy | **DONE (owner decision: the first deploy moves to Phase 6).** Real editor features, settings remembered |
+| 3 | PDF and printing | **CODE DONE, physical print test waits for the owner (`docs/PRINT-TEST.md`).** Real PDF (1 mặt / gập đôi / 2 trang), "In ngay" |
 | 4 | Excel import | Real .xlsx import, copies per person, merged PDF of the whole list |
 | 5 | Other formats + colour accuracy | ZIP / SVG / PNG, CMYK + outline for workshops, colour test page and per-unit calibration |
 | 6 | Hardening + release | Offline/PWA, tests, user guide, final deploy, custom-domain instructions |
 
-Deployment is continuous: from Phase 2 on, every finished phase is pushed to `main` and Cloudflare Pages
-redeploys automatically, so managers always see the latest version at the same URL.
+**Deployment (owner decision):** the GitHub + Cloudflare Pages connection is postponed to Phase 6, after the whole app is built. Until then the app is only run locally (`npm run dev`, or `npm run build` + a static server). `public/_headers` and `docs/DEPLOY.md` are ready, so the first deploy in Phase 6 is a configuration step, not a code change. Risks accepted by postponing: nobody outside the dev machine sees interim versions; problems that only show on the real host (the unit network blocking `*.pages.dev`, the CSP on the real response headers, `https` needed for "Dùng font cài trên máy") are found late. Phase 6 therefore starts with the deploy, before PWA and hardening.
 
 ## Phase 1 — Scaffold + UI shell (DONE)
 Delivered: Vite + React 19 + TypeScript + Tailwind v4 + Zustand; 3 screens (Từng bảng, Nhập từ Excel, Xuất file);
@@ -30,17 +29,24 @@ Goal: the Editor screen is fully real; the app is live for managers to try.
 2. **Quick templates.** For 1-line mode add a "Mẫu nhanh" chip row: BAN TỔ CHỨC, BAN CHÍNH TRỊ, BAN THAM MƯU, BAN HẬU CẦN, BAN KỸ THUẬT, ĐẠI BIỂU, KHÁCH MỜI, CHỦ TỌA, THƯ KÝ. One click fills the text. User can add/remove their own chips (stored locally). Free typing always works.
 3. **Fonts.** (a) Upload .ttf/.otf: register with the FontFace API, read glyph coverage and the embedding permission (OS/2 `fsType`) with `fontkit` (lazy-loaded; chosen over opentype.js because it also reads WOFF2/TTC and will serve Phase 3/5 for advances and outlines), show a clear warning if embedding is restricted. Added beyond the first draft: added fonts are kept in IndexedDB so they survive a reload (`src/lib/customFonts.ts`), and can be deleted. (b) "Dùng font cài trên máy": Local Font Access API (`queryLocalFonts`) with a font picker; hide or explain gracefully when unsupported. (c) **Glyph warning**: before showing "ready", check every character of the current text(s) against the chosen font (bundled fonts: use `fontCoverage.generated.json`; uploaded/local fonts: check real cmap); show a red chip naming the missing characters. Missing glyphs must never silently render in a fallback font.
 4. **Editor polish.** Keyboard accessible controls, input validation for custom size (min/max, comma or dot), sensible empty-text handling (placeholder plate), respect `prefers-reduced-motion`, no layout jumps when fonts load.
-5. **First deploy** (see `docs/DEPLOY.md`; **needs the owner's GitHub and Cloudflare accounts, an agent cannot do it**): connect the repo to Cloudflare Pages (build `npm run build`, output `dist`, Node 22). Add `public/_headers` (security headers + long cache for hashed assets, no cache for `index.html`). Verify the `*.pages.dev` URL on another machine and on a network that blocks nothing; write the URL in the final report.
+5. **First deploy: MOVED TO PHASE 6 by the owner.** (see `docs/DEPLOY.md`; needs the owner's GitHub and Cloudflare accounts, an agent cannot do it): connect the repo to Cloudflare Pages (build `npm run build`, output `dist`, Node 22). Add `public/_headers` (security headers + long cache for hashed assets, no cache for `index.html`). Verify the `*.pages.dev` URL on another machine and on a network that blocks nothing; write the URL in the final report.
 
 Checkpoints:
 - [x] `npm run typecheck`, `npm test`, `npm run build` pass; new logic has unit tests (persistence migration, size saving, glyph check, quick templates).
 - [x] Reload the page: last style/content/saved sizes are restored; clearing localStorage never crashes the app. (headless Chrome, incl. 5 kinds of corrupt data)
 - [ ] Type `NGUYỄN THỊ HOÀNG DIỆP`, `ƯỚC`, `ĐẶNG` in every bundled font: no missing-glyph warning; upload a font without Vietnamese: warning names the missing letters. (14 fonts, headless Chrome)
 - [x] Quick template chips work in 1-line mode, custom chips persist after reload.
-- [ ] **Owner step, not yet done:** live `pages.dev` URL loads, fonts come from the same origin (no request to Google), offline use is not required yet (Phase 6).
+- [ ] **Moved to Phase 6:** live `pages.dev` URL loads, fonts come from the same origin (no request to Google), offline use is not required yet (Phase 6).
 
-## Phase 3 — PDF and printing
+## Phase 3 — PDF and printing (code done; the physical print test is the owner's)
 Goal: a PDF whose physical size is exact and whose look matches the preview.
+
+**Spike result (decided and built):**
+- Fonts are embedded from the self-hosted **woff** files. `@pdf-lib/fontkit` reads woff2 but cannot subset it (throws "Index out of range" at save), woff subsets fine. Bundled fonts come as 3 subset files, so each character uses the file that owns it, with the same ownership the page uses (`unicode-range`, see below). Uploaded / local fonts are a single file.
+- Measurement: the layout is still measured once, with the canvas, in the browser. The PDF does not re-fit anything: it draws the same `PlateLayout` and only centres each line with glyph advances read from the font file (fontkit, kerning on, ligatures off, which the SVG also sets). Measured over 14 fonts x 3 palettes, the text extent in the PDF equals the preview within 1 px (0.32 mm at 3.2 px/mm).
+- Text is placed on an explicit baseline stored in the layout (capitals centred on the line centre, `FontDef.capHeight`), because `dominant-baseline: central` differs per platform.
+- **Phase-1 bug found by this work:** the per-subset @fontsource css files have no `unicode-range`; the browser then tried the last face (vietnamese) first and drew Á/À of Dancing Script as a plain A with a loose accent. `src/fonts.css` is now generated by `npm run check:fonts` with the real range of every file.
+- Both `pdf-lib` and fontkit load only when a PDF is made (lazy chunk 554 KB gzip); first-load JS grew by app code only (94.5 to 98.6 KB gzip).
 1. **Spike first (report before building everything):** with `pdf-lib` + a fontkit build, produce one A4 PDF of one plate using a bundled font with the string `NGUYỄN THỊ HOÀNG DIỆP`. Decide how to embed fonts (the fontsource packages ship woff/woff2; fontkit is already a dependency since Phase 2, lazy-loaded and able to read woff2: consider using it for advances and outlines instead of a second parser; check whether the fontkit used by `pdf-lib` reads them, otherwise ship TTF copies under an OFL-compatible licence) and how the preview's measurement (`measure.ts`) is made identical to the PDF's text widths (prefer measuring glyph advances from the font file for both). Report the decision in Vietnamese.
 2. **Renderer.** Draw from `PlateLayout` (mm) to PDF: plate, frame, text, optional fold line, crop marks, 3 mm bleed. Modes: 1 mặt, Gập đôi (W × 2H, top rotated 180°, auto paper A5/A4/A3 portrait/landscape), 2 trang (dán). RGB only in this phase. Lazy-load the PDF code (it must not be in the first-load bundle).
 3. **"In ngay"** (Editor and Export): open a print view with `@page { size: <paper>; margin: 0 }`, scale 100%, background graphics on; show the print tips. Print only the plate sheet (use the existing `.no-print` helper).
@@ -48,11 +54,11 @@ Goal: a PDF whose physical size is exact and whose look matches the preview.
 5. Export screen: wire the PDF button for the Editor plate (Import list comes in Phase 4).
 
 Checkpoints:
-- [ ] Unit test: PDF page size and plate rectangle in points match mm × 72 / 25.4 within 0.01 mm.
-- [ ] Rendering test: rasterise the PDF (e.g. with `pdfjs-dist` in a headless test) and compare against the SVG preview for the three palettes and 14 fonts; differences only from anti-aliasing.
-- [ ] Physical test (user does it, you provide the checklist): print the 24 × 12,5 plate at 100%; a ruler reads 240 ± 0.5 mm × 125 ± 0.5 mm. Fold mode on A3 aligns top and bottom halves.
-- [ ] Vietnamese text with all tone marks is correct in the PDF in Chrome, Edge, Adobe Reader and a phone viewer.
-- [ ] First-load JS size did not grow by the PDF libraries.
+- [x] Unit test: PDF page size and plate rectangle in points match mm × 72 / 25.4 within 0.01 mm. (`src/lib/pdf/render.test.ts`, also fold, bleed, copies, text extraction in 14 fonts)
+- [x] Rendering test (done with headless Chrome + pdf.js, not committed as a test): rasterise the PDF (e.g. with `pdfjs-dist` in a headless test) and compare against the SVG preview for the three palettes and 14 fonts; differences only from anti-aliasing.
+- [ ] **Owner step, not yet done** (checklist in `docs/PRINT-TEST.md`). Physical test (user does it, you provide the checklist): print the 24 × 12,5 plate at 100%; a ruler reads 240 ± 0.5 mm × 125 ± 0.5 mm. Fold mode on A3 aligns top and bottom halves.
+- [~] Vietnamese text with all tone marks is correct in the PDF in Chrome, Edge, Adobe Reader and a phone viewer. (Verified: Chrome's PDF viewer, which Edge shares, and pdf.js. Not verified: Adobe Reader, phone viewer: owner step in `docs/PRINT-TEST.md`.)
+- [x] First-load JS size did not grow by the PDF libraries.
 
 ## Phase 4 — Excel import
 1. Parse `.xlsx` (and `.csv`) in the browser (`exceljs` or `read-excel-file`; **do not use the stale `xlsx` npm package**), lazy-loaded. Handle merged cells, trailing spaces, numbers stored as text, very large sheets (cap and warn above e.g. 500 rows).
@@ -84,7 +90,7 @@ Checkpoints:
 3. Performance: lazy-load heavy code, check first-load size, long-list rendering (virtualise or paginate the import table above ~200 rows).
 4. Accessibility pass (keyboard, focus order, contrast, labels) and error boundaries with a friendly Vietnamese message.
 5. One-page Vietnamese user guide (`docs/HUONG-DAN.md`): how to make a plate, import Excel, print at 100%, what to do when the colour looks off. Short, screenshot-based, for non-IT staff.
-6. Final deploy and custom-domain instructions in `docs/DEPLOY.md` (add domain in Cloudflare Pages; DNS notes; redirect `*.pages.dev` to the custom domain).
+6. **First deploy (moved here from Phase 2; do it FIRST in this phase, before PWA work):** owner connects GitHub + Cloudflare Pages following `docs/DEPLOY.md`; then check the live URL (no request outside the origin, no CSP errors, headers, fonts, PDF download, "Dùng font cài trên máy" over https, reachable from the unit network). Then final deploy and custom-domain instructions in `docs/DEPLOY.md` (add domain in Cloudflare Pages; DNS notes; redirect `*.pages.dev` to the custom domain).
 
 Checkpoints:
 - [ ] Airplane-mode test: after one online visit the app opens, edits and exports offline.

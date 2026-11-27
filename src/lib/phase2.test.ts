@@ -245,3 +245,15 @@ describe('font files', () => {
     expect(fontId(file('anton-latin-400-normal.woff'))).toMatch(/^cf-/);
   });
 });
+
+describe('baseline', () => {
+  it('centres the capitals of every line on the line centre (same on every platform)', () => {
+    for (const f of FONTS) {
+      const l = computeLayout({ ...defaultStyle, fontId: f.id }, content);
+      for (const ln of l.lines) expect(ln.baseline - ln.cy, f.id).toBeCloseTo((f.capHeight / 2) * ln.fontSize, 9);
+    }
+  });
+  it('has a plausible cap height for every bundled font', () => {
+    for (const f of FONTS) expect(f.capHeight, f.id).toBeGreaterThan(0.5);
+  });
+});

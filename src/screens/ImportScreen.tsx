@@ -5,7 +5,9 @@ import { getFont } from '../lib/fonts';
 import { computeLayout, missingField } from '../lib/layout';
 import { canvasMeasurer, useFontsReady, useLayout } from '../lib/measure';
 import { getPalette } from '../lib/palettes';
-import { choosePaper, cmText, PRESETS, plateSizeMm } from '../lib/size';
+import { cmText, PRESETS, plateSizeMm } from '../lib/size';
+import { effectiveMode } from '../lib/export';
+import { sheetPaper } from '../lib/sheet';
 import type { NoteLevel, Person, PlateStyle } from '../lib/types';
 import { useStore } from '../store';
 
@@ -41,6 +43,7 @@ export function ImportScreen() {
   const toggle = useStore((s) => s.toggleSelected);
   const setPreview = useStore((s) => s.setPreview);
   const go = useStore((s) => s.go);
+  const openExport = useStore((s) => s.openExport);
   const notify = useStore((s) => s.notify);
 
   const { version: fontsV } = useFontsReady(style.fontId, people.flatMap((p) => [p.rank, p.name, p.role]));
@@ -54,10 +57,12 @@ export function ImportScreen() {
   const previewContent = useMemo(() => ({ rank: preview.rank, name: preview.name, role: preview.role, single: preview.name }), [preview]);
   const layout = useLayout(style, previewContent);
   const { w, h } = plateSizeMm(style);
-  const paper = choosePaper(w, h, style.mode);
+  const mode = effectiveMode(style);
+  const exportOptions = useStore((s) => s.export);
+  const paper = sheetPaper(w, h, mode, exportOptions);
   const pal = getPalette(style.paletteId);
   const sizeLabel = style.presetId === 'custom' ? `${cmText(w)} × ${cmText(h)} cm` : PRESETS.find((x) => x.id === style.presetId)!.label.replace(' *', '');
-  const modeName = style.mode === 'fold' ? 'Gập đôi' : style.mode === 'double' ? '2 trang (dán)' : '1 mặt';
+  const modeName = mode === 'fold' ? 'Gập đôi' : mode === 'double' ? '2 trang (dán)' : '1 mặt';
 
   const grid = 'grid grid-cols-[28px_36px_92px_minmax(0,1.4fr)_minmax(0,1.2fr)_176px] items-center gap-2';
 
@@ -196,7 +201,7 @@ export function ImportScreen() {
           </div>
           <div className="flex justify-center rounded-lg bg-stage p-4">
             <div className="shadow-[0_1px_2px_rgba(0,0,0,.12),0_6px_16px_rgba(0,0,0,.10)]">
-              <PlateSvg layout={layout} mode={style.mode} pxPerMm={Math.min(260 / w, 150 / (style.mode === 'fold' ? 2 * h : h))} />
+              <PlateSvg layout={layout} mode={mode} pxPerMm={Math.min(260 / w, 150 / (mode === 'fold' ? 2 * h : h))} />
             </div>
           </div>
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
@@ -225,7 +230,7 @@ export function ImportScreen() {
           </button>
           <button
             type="button"
-            onClick={() => go('export')}
+            onClick={() => openExport('list')}
             disabled={!selected.length}
             className="inline-flex h-11 items-center justify-center rounded-lg border-0 bg-brand text-[15px] font-semibold text-white disabled:opacity-40"
           >

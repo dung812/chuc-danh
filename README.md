@@ -2,7 +2,7 @@
 
 Web app thiết kế và in bảng chức danh (mica để bàn, đồng đế gỗ). Chạy hoàn toàn trên trình duyệt, không có server, dữ liệu không rời máy.
 
-Trạng thái: **Phase 2** (màn hình Từng bảng đã đầy đủ, sẵn sàng deploy lần đầu). Kế hoạch các phase: `docs/PLAN.md`.
+Trạng thái: **Phase 3** (tạo PDF và in thật; cần in thử trên máy in để chốt, xem `docs/PRINT-TEST.md`). Kế hoạch các phase: `docs/PLAN.md`.
 
 ## Chạy thử
 
@@ -18,7 +18,7 @@ Các lệnh khác:
 ```bash
 npm run build        # build ra thư mục dist/
 npm run preview      # chạy thử bản build
-npm test             # unit test (layout, co chữ, khổ giấy, lưu cài đặt, font, kiểm tra chữ thiếu)
+npm test             # unit test (layout, co chữ, khổ giấy, lưu cài đặt, font, kiểm tra chữ thiếu, PDF)
 npm run typecheck
 npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (và ghi lại bảng chữ của từng font)
 ```
@@ -37,7 +37,14 @@ npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (v�
   - Cảnh báo ngay khi font thiếu chữ đang dùng ("Font ... thiếu chữ: Ư Ớ").
   - Chưa nhập chữ thì biển hiện chữ gợi ý mờ ("HỌ VÀ TÊN").
 
-Chưa làm (các nút hiện thông báo "sẽ làm ở Phase N"): đọc file Excel thật, xuất PDF/PNG/SVG, in thật, trang test màu.
+- **Phase 3:**
+  - **Xuất file → Tải PDF**: PDF đúng khổ giấy và đúng kích thước mm, chữ là chữ thật (tìm kiếm, copy được), font nhúng sẵn.
+  - 3 kiểu: 1 mặt, Gập đôi (một tờ W × 2H, ô trên xoay 180°, tự chọn A5/A4/A3), 2 trang (dán).
+  - Tuỳ chọn: vạch gập, dấu cắt, tràn lề 3 mm. "Số bản" ở màn Từng bảng.
+  - **In ngay**: mở hộp thoại in của trình duyệt với khổ giấy đặt sẵn, lề 0, in đúng tỉ lệ.
+  - Trước khi xuất hoặc in, app báo nếu font thiếu chữ hoặc còn dòng trống; font cấm nhúng thì không tạo PDF (vẫn in thẳng được).
+
+Chưa làm (các nút hiện thông báo "sẽ làm ở Phase N"): đọc file Excel thật, ZIP/SVG/PNG, màu CMYK và chữ chuyển thành nét, trang test màu.
 
 ## Tài liệu
 

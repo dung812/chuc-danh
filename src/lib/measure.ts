@@ -33,6 +33,15 @@ export const canvasMeasurer: TextMeasurer = {
 
 const upperVi = (s: string) => s.toLocaleUpperCase('vi');
 
+/** Resolves when the font and the glyph subsets `texts` need are loaded (never rejects). */
+export const loadFont = (fontId: string, texts: string[]): Promise<void> => {
+  const key = texts.join(' ');
+  return document.fonts
+    .load(fontSpec(getFont(fontId)), `${key} ${upperVi(key)}`)
+    .catch(() => undefined)
+    .then(() => undefined);
+};
+
 /**
  * Loads the font (with the glyph subsets needed for `texts`). `version` changes when loading finishes, so layouts
  * measured with a fallback font get recomputed; `ready` is false until the chosen font has loaded once, so the

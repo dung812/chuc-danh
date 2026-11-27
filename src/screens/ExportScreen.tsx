@@ -1,11 +1,15 @@
+import { useState } from 'react';
 import { choiceClass, cx, SectionTitle } from '../components/ui';
+import { downloadPdf, printNow } from '../lib/actions';
+import { effectiveMode, safeFileName } from '../lib/export';
 import { getFont } from '../lib/fonts';
 import { getPalette } from '../lib/palettes';
-import { choosePaper, cmText, PRESETS, plateSizeMm } from '../lib/size';
+import { pagesPerCopy, sheetPaper } from '../lib/sheet';
+import { cmText, PRESETS, plateSizeMm } from '../lib/size';
 import { useStore, type ExportFormat } from '../store';
 
-const FORMATS: { id: ExportFormat; title: string; rec?: boolean; desc: string; ext: string; line: (n: number) => string; btn: (n: number) => string }[] = [
-  { id: 'pdf', title: 'PDF · 1 file gộp', rec: true, desc: 'Mỗi người 1 trang, đúng thứ tự trong danh sách. Vector, mở lên là in một lần.', ext: '.pdf', line: (n) => `1 file PDF, ${n} trang`, btn: (n) => `Tải PDF · ${n} trang` },
+const FORMATS: { id: ExportFormat; title: string; rec?: boolean; desc: string; ext: string; line: (n: number, pages: number) => string; btn: (n: number, pages: number) => string }[] = [
+  { id: 'pdf', title: 'PDF · 1 file gộp', rec: true, desc: 'Mỗi người 1 trang, đúng thứ tự trong danh sách. Vector, mở lên là in một lần.', ext: '.pdf', line: (_n, pages) => `1 file PDF, ${pages} trang`, btn: (_n, pages) => `Tải PDF · ${pages} trang` },
   { id: 'zip', title: 'ZIP · mỗi người 1 file PDF', desc: 'Tên file dạng 01-Nguyen-Van-An.pdf. Hợp khi cần gửi riêng từng người hoặc in rời.', ext: '.zip', line: (n) => `1 ZIP chứa ${n} file PDF`, btn: (n) => `Tải ZIP · ${n} file PDF` },
   { id: 'svg', title: 'SVG · vector', desc: 'Mỗi người 1 file, nén trong ZIP. Để gửi xưởng hoặc chỉnh tiếp trong Corel, Illustrator, Inkscape.', ext: '-svg.zip', line: (n) => `1 ZIP chứa ${n} file SVG`, btn: (n) => `Tải ZIP · ${n} file SVG` },
   { id: 'png', title: 'PNG · 300 hoặc 600 DPI', desc: 'Mỗi người 1 ảnh, nén trong ZIP. Để chèn vào Word hoặc Canva, không dùng để gửi xưởng.', ext: '-png.zip', line: (n) => `1 ZIP chứa ${n} ảnh PNG`, btn: (n) => `Tải ZIP · ${n} ảnh PNG` },
@@ -17,18 +21,33 @@ export function ExportScreen() {
   const patch = useStore((s) => s.patchExport);
   const setPurpose = useStore((s) => s.setPurpose);
   const selectedCount = useStore((s) => s.selectedIds.length);
+  const source = useStore((s) => s.exportSource);
+  const copies = useStore((s) => s.copies);
   const go = useStore((s) => s.go);
   const notify = useStore((s) => s.notify);
+  const [busy, setBusy] = useState(false);
 
-  const n = selectedCount;
+  const fromEditor = source === 'editor';
+  // plates behind this screen: the plate being edited (x copies) or the selected rows of the list
+  const n = fromEditor ? copies : selectedCount;
+  const mode = effectiveMode(style);
+  const pages = n * pagesPerCopy(mode);
   const fmt = FORMATS.find((f) => f.id === ex.format)!;
   const shop = ex.purpose === 'shop';
   const rgb = ex.color === 'rgb';
   const { w, h } = plateSizeMm(style);
-  const paper = choosePaper(w, h, style.mode);
+  const paper = sheetPaper(w, h, mode, { foldLine: ex.foldLine, crop: ex.crop, bleed: ex.bleed });
   const font = getFont(style.fontId);
-  const baseName = (ex.fileName || 'bang-chuc-danh').trim() || 'bang-chuc-danh';
-  const modeName = style.mode === 'fold' ? 'Gập đôi' : style.mode === 'double' ? '2 trang (dán)' : '1 mặt';
+  const baseName = safeFileName(ex.fileName);
+  const modeName = mode === 'fold' ? 'Gập đôi' : mode === 'double' ? '2 trang (dán)' : '1 mặt';
+  const download = async () => {
+    setBusy(true);
+    try {
+      await downloadPdf(source);
+    } finally {
+      setBusy(false);
+    }
+  };
   const typeLine = style.type === 'mica' ? `Mica · ${getPalette(style.paletteId).title.replace(' · ', ' ')}` : 'Đồng đế gỗ';
   const sizeLabel = style.presetId === 'custom' ? `${cmText(w)} × ${cmText(h)} cm` : PRESETS.find((x) => x.id === style.presetId)!.label.replace(' *', '');
   const canPrint = ex.format === 'pdf' && !shop;
@@ -40,9 +59,9 @@ export function ExportScreen() {
     </button>
   );
 
-  const optionRow = (checked: boolean, onChange: () => void, strong: string, rest: string) => (
-    <label className="flex items-center gap-3 border-b border-line2 px-5 py-3.5 text-[14px]">
-      <input type="checkbox" checked={checked} onChange={onChange} className="m-0 size-4" />
+  const optionRow = (checked: boolean, onChange: () => void, strong: string, rest: string, disabled = false) => (
+    <label className={cx('flex items-center gap-3 border-b border-line2 px-5 py-3.5 text-[14px]', disabled && 'opacity-50')}>
+      <input type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={onChange} className="m-0 size-4" />
       <span>
         <strong className="font-semibold">{strong}</strong> <span className="text-muted">{rest}</span>
       </span>
@@ -53,10 +72,10 @@ export function ExportScreen() {
     <div className="flex flex-1 flex-wrap items-start gap-6 p-6">
       <main className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
         <div>
-          <button type="button" onClick={() => go('import')} className="border-0 bg-transparent p-0 text-[13px] font-semibold text-brand underline">
-            ← Quay lại danh sách
+          <button type="button" onClick={() => go(fromEditor ? 'editor' : 'import')} className="border-0 bg-transparent p-0 text-[13px] font-semibold text-brand underline">
+            {fromEditor ? '← Quay lại soạn biển' : '← Quay lại danh sách'}
           </button>
-          <h1 className="m-0 mb-1 mt-2 text-[24px] font-bold tracking-[-0.02em]">Xuất {n} bảng chức danh</h1>
+          <h1 className="m-0 mb-1 mt-2 text-[24px] font-bold tracking-[-0.02em]">{fromEditor ? `Xuất biển đang soạn (${n} bản)` : `Xuất ${n} bảng chức danh`}</h1>
           <p className="m-0 text-[14px] text-ink3">Chọn mục đích, app đặt sẵn định dạng và tuỳ chọn phù hợp. Bạn vẫn chỉnh lại được từng mục.</p>
         </div>
 
@@ -114,7 +133,7 @@ export function ExportScreen() {
             </div>
           </div>
           {optionRow(ex.outline, () => patch({ outline: !ex.outline }), 'Chuyển chữ thành đường nét (outline)', 'nên bật khi gửi xưởng: không lo thiếu font, nhưng chữ không sửa được nữa')}
-          {optionRow(ex.foldLine, () => patch({ foldLine: !ex.foldLine }), 'Vạch gập ở giữa', 'chỉ dùng khi in gập đôi')}
+          {optionRow(ex.foldLine, () => patch({ foldLine: !ex.foldLine }), 'Vạch gập ở giữa', mode === 'fold' ? 'đường đứt nét ở giữa và hai vạch nhỏ bên lề' : 'chỉ dùng khi in gập đôi (hiện đang chọn kiểu khác)', mode !== 'fold')}
           {optionRow(ex.crop, () => patch({ crop: !ex.crop }), 'Dấu cắt', 'ở bốn góc mỗi bảng để cắt đúng kích thước')}
           {optionRow(ex.bleed, () => patch({ bleed: !ex.bleed }), 'Tràn lề 3 mm', 'chỉ cần khi nhà in cắt xén cho bạn')}
           <div className="flex flex-wrap items-center gap-4 px-5 py-3.5">
@@ -139,12 +158,12 @@ export function ExportScreen() {
             {(
               [
                 ['Loại biển', typeLine],
-                ['Số bảng', `${n} người`],
+                ['Số bảng', fromEditor ? `1 biển × ${n} bản` : `${n} người`],
                 ['Kích thước', sizeLabel],
                 ['Font', `${font.short} (${ex.outline ? 'đã chuyển thành nét' : 'nhúng vào file'})`],
                 ['Kiểu in', `${modeName} · giấy ${paper.short}`],
                 ['Màu', rgb ? 'RGB' : 'CMYK'],
-                ['Bạn nhận', fmt.line(n)],
+                ['Bạn nhận', fmt.line(n, pages)],
               ] as const
             ).map(([k, v]) => (
               <div key={k} className="contents">
@@ -155,14 +174,14 @@ export function ExportScreen() {
           </dl>
           <button
             type="button"
-            disabled={!n}
-            onClick={() => notify(ex.format === 'pdf' ? (shop ? 'PDF cho xưởng (CMYK, chữ thành nét) sẽ làm ở Phase 5. PDF thường làm ở Phase 3.' : 'Tạo file PDF thật sẽ làm ở Phase 3. PDF gộp cả danh sách làm ở Phase 4.') : 'ZIP, SVG và PNG sẽ làm ở Phase 5.')}
+            disabled={!n || busy}
+            onClick={download}
             className="h-12 rounded-lg border-0 bg-brand text-[15px] font-semibold text-white disabled:opacity-40"
           >
-            {fmt.btn(n)}
+            {busy ? 'Đang tạo file...' : fmt.btn(n, pages)}
           </button>
           {canPrint && (
-            <button type="button" onClick={() => notify('In trực tiếp sẽ làm ở Phase 3.')} className="h-[42px] rounded-lg border border-field bg-white text-[14px] font-semibold">
+            <button type="button" onClick={() => printNow(source)} className="h-[42px] rounded-lg border border-field bg-white text-[14px] font-semibold">
               Mở hộp thoại in ngay
             </button>
           )}

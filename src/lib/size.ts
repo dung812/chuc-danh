@@ -82,6 +82,9 @@ export interface Paper {
   short: string;
   needsA3: boolean;
   tooBig: boolean;
+  /** page size in mm (for a plate bigger than A3: just the content plus margins) */
+  w: number;
+  h: number;
 }
 
 const SHEETS: { name: string; w: number; h: number; orient: 'dọc' | 'ngang' }[] = [
@@ -93,17 +96,18 @@ const SHEETS: { name: string; w: number; h: number; orient: 'dọc' | 'ngang' }[
 ];
 
 /** Smallest standard sheet that holds the plate (fold mode needs W x 2H). Same rules as the design. */
-export function choosePaper(w: number, h: number, mode: PrintMode): Paper {
+export function choosePaper(w: number, h: number, mode: PrintMode, margin = 0): Paper {
   const fold = mode === 'fold';
   const totalH = fold ? 2 * h : h;
-  const fits = (a: number, b: number) => w <= a && totalH <= b;
+  // `margin` (mm, each side) keeps room for bleed, crop marks and the fold ticks
+  const fits = (a: number, b: number) => w + 2 * margin <= a && totalH + 2 * margin <= b;
   // single / double-page: prefer A4 landscape first (design order); fold: A5, A4 portrait, A4 landscape, A3...
   const order = fold ? [0, 1, 2, 3, 4] : [2, 1, 3, 4];
   for (const i of order) {
     const s = SHEETS[i];
     if (fits(s.w, s.h)) {
-      return { label: `${s.name} ${s.orient} (${s.w} × ${s.h})`, short: `${s.name} ${s.orient}`, needsA3: s.name === 'A3', tooBig: false };
+      return { label: `${s.name} ${s.orient} (${s.w} × ${s.h})`, short: `${s.name} ${s.orient}`, needsA3: s.name === 'A3', tooBig: false, w: s.w, h: s.h };
     }
   }
-  return { label: 'lớn hơn A3, cần in khổ lớn', short: 'khổ lớn', needsA3: false, tooBig: true };
+  return { label: 'lớn hơn A3, cần in khổ lớn', short: 'khổ lớn', needsA3: false, tooBig: true, w: Math.ceil(w + 2 * margin), h: Math.ceil(totalH + 2 * margin) };
 }

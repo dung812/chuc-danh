@@ -28,6 +28,8 @@ export interface PositionedLine {
   fontSize: number;
   /** vertical centre of the line box, mm from the top of the plate */
   cy: number;
+  /** baseline of the text, mm from the top of the plate: the capitals are centred on cy. Every renderer draws on this baseline. */
+  baseline: number;
 }
 
 export interface PlateLayout {
@@ -154,7 +156,8 @@ export function computeLayout(style: PlateStyle, content: PlateContent, measurer
   const lines: PositionedLine[] = [];
   blocks.forEach((b, i) => {
     b.fit.rows.forEach((row, r) => {
-      lines.push({ field: b.field, text: row, placeholder: b.fit.placeholder || undefined, fontSize: b.fit.fontSize, cy: y + b.fit.fontSize * LINE_HEIGHT * (r + 0.5) });
+      const cy = y + b.fit.fontSize * LINE_HEIGHT * (r + 0.5);
+      lines.push({ field: b.field, text: row, placeholder: b.fit.placeholder || undefined, fontSize: b.fit.fontSize, cy, baseline: cy + (font.capHeight / 2) * b.fit.fontSize });
     });
     y += heights[i] + gap;
   });

@@ -1,0 +1,176 @@
+import { readFileSync } from 'node:fs';
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { PDFArray, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
+import { describe, expect, it } from 'vitest';
+import { defaultStyle } from '../defaults';
+import coverage from '../fontCoverage.generated.json';
+import { glyphSetFromRanges } from '../glyphs';
+import { FONTS, type FontDef } from '../fonts';
+import { computeLayout } from '../layout';
+import { computeSheet, sheetMargin, type SheetOptions } from '../sheet';
+import type { PlateContent, PlateStyle } from '../types';
+import { PT_PER_MM, renderPdf, type FontBytesProvider, type PdfJob } from './render';
+
+const cov = coverage as Record<string, { faces: { subset: string; ranges: string }[] }>;
+/** Same files and ownership as the browser provider, read from node_modules. */
+const files: FontBytesProvider = async (font: FontDef) =>
+  [...cov[font.id].faces].reverse().map((f) => ({
+    bytes: new Uint8Array(readFileSync(`node_modules/@fontsource/${font.pkg}/files/${font.pkg}-${f.subset}-${font.weight}-normal.woff`)),
+    owns: glyphSetFromRanges(f.ranges),
+  }));
+
+const none: SheetOptions = { foldLine: false, crop: false, bleed: false };
+const content: PlateContent = { rank: 'Đại tá', name: 'Nguyễn Thị Hoàng Diệp', role: 'Chỉ huy trưởng', single: 'Ban tổ chức' };
+const layoutOf = (style: Partial<PlateStyle> = {}, c: Partial<PlateContent> = {}) => computeLayout({ ...defaultStyle, ...style }, { ...content, ...c });
+const job = (over: Partial<PdfJob> & { style?: Partial<PlateStyle>; copies?: number; c?: Partial<PlateContent> } = {}): PdfJob => ({
+  items: [{ layout: layoutOf(over.style, over.c), copies: over.copies ?? 1 }],
+  mode: over.mode ?? 'single',
+  options: over.options ?? none,
+});
+
+/** Rectangles (x y w h re) of the first page's content stream, in points. */
+async function rects(bytes: Uint8Array, pageIndex = 0) {
+  const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+  const page = doc.getPage(pageIndex);
+  const contents = page.node.Contents();
+  const refs = contents instanceof PDFArray ? contents.asArray().map((r) => doc.context.lookup(r)) : [contents];
+  const streams = refs.filter((s): s is PDFRawStream => s instanceof PDFRawStream);
+  const text = streams.map((s) => Buffer.from(decodePDFRawStream(s).decode()).toString('latin1')).join('\n');
+  // pdf-lib draws a rectangle as: q ... 1 0 0 1 x y cm  0 0 m  0 h l  w h l  w 0 l  h  f/S  Q
+  const out: number[][] = [];
+  for (const block of text.split(/\nQ\n?/)) {
+    if (!/\nh\n/.test(block)) continue;
+    let x = 0;
+    let y = 0;
+    for (const m of block.matchAll(/1 0 0 1 (\S+) (\S+) cm/g)) {
+      x += +m[1];
+      y += +m[2];
+    }
+    const l = [...block.matchAll(/^(\S+) (\S+) l$/gm)];
+    if (l.length >= 2) out.push([x, y, +l[1][1], +l[0][2]]);
+  }
+  return { size: page.getSize(), rects: out, doc, text };
+}
+
+async function textOf(bytes: Uint8Array, page = 1): Promise<string> {
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: false, isEvalSupported: false, verbosity: 0 }).promise;
+  const p = await doc.getPage(page);
+  const tc = await p.getTextContent();
+  return tc.items.map((i) => ('str' in i ? i.str : '')).join('|');
+}
+
+const mm = (pt: number) => pt / PT_PER_MM;
+
+describe('sheet geometry', () => {
+  it('centres a single plate on A4 landscape', () => {
+    const s = computeSheet(240, 125, 'single', none);
+    expect([s.pageW, s.pageH]).toEqual([297, 210]);
+    expect(s.trim).toEqual({ x: 28.5, y: 42.5, w: 240, h: 125 });
+    expect(s.cells).toHaveLength(1);
+    expect(s.bleed).toBeNull();
+  });
+  it('fold: two cells, top one rotated, on A3 portrait for 24 x 12.5', () => {
+    const s = computeSheet(240, 125, 'fold', none);
+    expect([s.pageW, s.pageH]).toEqual([297, 420]);
+    expect(s.cells.map((c) => c.rotate)).toEqual([true, false]);
+    expect(s.cells[1].y - s.cells[0].y).toBe(125);
+    expect(s.trim.h).toBe(250);
+  });
+  it('bleed grows 3 mm each side; crop marks are 8 segments; fold line only when folding', () => {
+    const o = { foldLine: true, crop: true, bleed: true };
+    const s = computeSheet(240, 125, 'single', o);
+    expect(s.bleed).toEqual({ x: s.trim.x - 3, y: s.trim.y - 3, w: 246, h: 131 });
+    expect(s.cropMarks).toHaveLength(8);
+    expect(s.foldLine).toBeNull();
+    const f = computeSheet(240, 125, 'fold', o);
+    expect(f.foldLine!.y1).toBe(f.trim.y + 125);
+    expect(f.foldTicks).toHaveLength(2);
+  });
+  it('picks a bigger paper when the marks would not fit', () => {
+    // 28 cm wide fits A4 landscape (297) bare, but not with 10 mm of room for crop marks on both sides
+    expect(computeSheet(280, 100, 'single', none).paper.short).toBe('A4 ngang');
+    expect(computeSheet(280, 100, 'single', { ...none, crop: true }).paper.short).toBe('A3 ngang');
+    expect(sheetMargin('single', none)).toBe(0);
+  });
+});
+
+describe('PDF output', () => {
+  it('page size and plate rectangle are exact (mm × 72 / 25.4, within 0.01 mm)', async () => {
+    const { size, rects: r } = await rects(await renderPdf(job(), files));
+    expect(mm(size.width)).toBeCloseTo(297, 2);
+    expect(mm(size.height)).toBeCloseTo(210, 2);
+    const [x, yBottom, w, h] = r[0];
+    expect(Math.abs(mm(w) - 240)).toBeLessThan(0.01);
+    expect(Math.abs(mm(h) - 125)).toBeLessThan(0.01);
+    expect(Math.abs(mm(x) - 28.5)).toBeLessThan(0.01);
+    expect(Math.abs(mm(size.height - yBottom - h) - 42.5)).toBeLessThan(0.01); // top margin
+  });
+  it('works for custom sizes and the small preset', async () => {
+    const { rects: r } = await rects(await renderPdf(job({ style: { presetId: 'custom', customW: '20,5', customH: '10' } }), files));
+    expect(Math.abs(mm(r[0][2]) - 205)).toBeLessThan(0.01);
+    expect(Math.abs(mm(r[0][3]) - 100)).toBeLessThan(0.01);
+  });
+  it('fold mode makes one W x 2H sheet on A3 with both plates', async () => {
+    const bytes = await renderPdf(job({ mode: 'fold' }), files);
+    const { size, rects: r } = await rects(bytes);
+    expect([Math.round(mm(size.width)), Math.round(mm(size.height))]).toEqual([297, 420]);
+    expect(r.filter(([, , w]) => Math.round(mm(w)) === 240).map(([, , w, h]) => [Math.round(mm(w)), Math.round(mm(h))])).toEqual([[240, 125], [240, 125]]);
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBe(1);
+  });
+  it('page count = copies x pages per copy', async () => {
+    const count = async (j: PdfJob) => (await PDFDocument.load(await renderPdf(j, files))).getPageCount();
+    expect(await count(job({ copies: 3 }))).toBe(3);
+    expect(await count(job({ copies: 3, mode: 'double' }))).toBe(6);
+    expect(await count(job({ copies: 2, mode: 'fold' }))).toBe(2);
+    expect(await count({ ...job(), items: [job({ copies: 2 }).items[0], job({ copies: 1, c: { name: 'Lê An' } }).items[0]] })).toBe(3);
+  });
+  it('bleed adds a rectangle 3 mm larger on each side, drawn first', async () => {
+    const { rects: r } = await rects(await renderPdf(job({ options: { ...none, bleed: true } }), files));
+    expect(Math.abs(mm(r[0][2]) - 246)).toBeLessThan(0.01);
+    expect(Math.abs(mm(r[0][3]) - 131)).toBeLessThan(0.01);
+    expect(Math.abs(mm(r[1][2]) - 240)).toBeLessThan(0.01);
+  });
+  it('draws the colours of the layout', async () => {
+    const { text } = await rects(await renderPdf(job({ style: { paletteId: 'blue' } }), files));
+    expect(text).toContain(`${(0x14 / 255).toFixed(3).replace(/0+$/, '')}`); // 0.078: blue palette #14357A
+    expect(text).toMatch(/rg/);
+  });
+  it('sets title and producer without personal data', async () => {
+    const doc = await PDFDocument.load(await renderPdf({ ...job(), title: 'Hội nghị' }, files), { updateMetadata: false });
+    expect(doc.getTitle()).toBe('Hội nghị');
+    expect(doc.getProducer()).toBe('In bảng chức danh');
+    expect(doc.getAuthor()).toBeUndefined();
+  });
+  it('does not draw the hint text of empty fields', async () => {
+    const t = await textOf(await renderPdf(job({ c: { rank: '', name: 'Lê An' } }), files));
+    expect(t.replace(/[|\s]/g, '')).toBe('LÊANCHỈHUYTRƯỞNG');
+  });
+  it('embeds real, searchable Vietnamese text in every bundled font', async () => {
+    for (const f of FONTS) {
+      const bytes = await renderPdf(job({ style: { fontId: f.id }, c: { rank: 'ƯỚC', name: 'Nguyễn Thị Hoàng Diệp', role: 'Đặng' } }), files);
+      const t = (await textOf(bytes)).replace(/[|\s]/g, '');
+      expect(t, f.id).toBe('ƯỚCNGUYỄNTHỊHOÀNGDIỆPĐẶNG');
+    }
+  });
+  it('embeds only the font subsets the text uses', async () => {
+    // plain capitals only need the latin file
+    const plain = await renderPdf(job({ style: { fontId: 'times' }, c: { rank: 'AB', name: 'CD', role: 'EF' } }), files);
+    const accent = await renderPdf(job({ style: { fontId: 'times' } }), files);
+    const fontCount = async (b: Uint8Array) => (await PDFDocument.load(b)).context.enumerateIndirectObjects().filter(([, o]) => 'dict' in o && (o as { dict: Map<unknown, unknown> }).dict.get(PDFName.of('Type')) === PDFName.of('Font') && (o as { dict: Map<unknown, unknown> }).dict.get(PDFName.of('Subtype')) === PDFName.of('Type0')).length;
+    expect(await fontCount(plain)).toBe(1);
+    expect(await fontCount(accent)).toBeGreaterThan(1); // accents live in other subset files (same split as the page)
+  });
+});
+
+describe('font subsets', () => {
+  it('uses the file that owns each letter (À and Á of Dancing Script live in the latin file, not the vietnamese one)', async () => {
+    const t = await textOf(await renderPdf(job({ style: { fontId: 'corsiva' }, c: { rank: 'HOÀNG TÁC', name: 'ĐOÀN ẢẠ', role: 'x' } }), files));
+    expect(t.replace(/[|\s]/g, '')).toBe('HOÀNGTÁCĐOÀNẢẠX');
+    const f = await files(FONTS.find((x) => x.id === 'corsiva')!);
+    expect(f).toHaveLength(3);
+    // priority order: latin first, vietnamese last
+    expect(f[0].owns!.has(0xc0)).toBe(true);
+    expect(f[2].owns!.has(0xc0)).toBe(false);
+    expect(f[2].owns!.has(0x1ea2)).toBe(true);
+  });
+});
