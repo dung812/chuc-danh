@@ -1,0 +1,193 @@
+{
+  "sans": {
+    "pkg": "anton",
+    "subsets": [
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "arial": {
+    "pkg": "arimo",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "greek",
+      "greek-ext",
+      "hebrew",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "helv": {
+    "pkg": "inter",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "greek",
+      "greek-ext",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "calibri": {
+    "pkg": "carlito",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "greek",
+      "greek-ext",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "myriad": {
+    "pkg": "source-sans-3",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "greek",
+      "greek-ext",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "franklin": {
+    "pkg": "libre-franklin",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "futura": {
+    "pkg": "league-spartan",
+    "subsets": [
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "optima": {
+    "pkg": "philosopher",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "times": {
+    "pkg": "tinos",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "greek",
+      "greek-ext",
+      "hebrew",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "garamond": {
+    "pkg": "eb-garamond",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "greek",
+      "greek-ext",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "bodoni": {
+    "pkg": "playfair-display",
+    "subsets": [
+      "cyrillic",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "clarendon": {
+    "pkg": "roboto-slab",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "greek",
+      "greek-ext",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "trajan": {
+    "pkg": "cormorant-sc",
+    "subsets": [
+      "cyrillic",
+      "cyrillic-ext",
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  },
+  "corsiva": {
+    "pkg": "dancing-script",
+    "subsets": [
+      "latin",
+      "latin-ext",
+      "vietnamese"
+    ],
+    "missingCount": 0,
+    "missingUpperCount": 0,
+    "missing": ""
+  }
+}

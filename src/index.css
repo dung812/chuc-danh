@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+
+  --color-ink: #1f1d1a;
+  --color-ink2: #3a3732;
+  --color-ink3: #4a463f;
+  --color-muted: #6b665e;
+  --color-line: #e4e1da;
+  --color-line2: #efede8;
+  --color-field: #cfcbc2;
+  --color-page: #f4f3ef;
+  --color-surface2: #faf9f6;
+  --color-seg: #f0eee9;
+  --color-stage: #e9e7e1;
+  --color-brand: #b83227;
+  --color-brand-dark: #7e1f16;
+  --color-brand-tint: #fbedea;
+  --color-brand-soft: #fff8f6;
+  --color-ok-bg: #e3f2e8;
+  --color-ok-fg: #1b5e34;
+  --color-warn-bg: #fcefd0;
+  --color-warn-fg: #6b4300;
+  --color-err-bg: #fbe3df;
+  --color-err-fg: #8a1c12;
+  --color-yellow: #ffe500;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+/* Hide the plate preview shadow and chrome when the browser print dialog is used (Phase 3). */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Trình soạn bảng chức danh</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Anton&amp;family=Arimo:wght@700&amp;family=Inter:wght@700&amp;family=Carlito:wght@700&amp;family=Source+Sans+3:wght@700&amp;family=Libre+Franklin:wght@700&amp;family=Jost:wght@700&amp;family=Marcellus&amp;family=Tinos:wght@700&amp;family=EB+Garamond:wght@700&amp;family=Bodoni+Moda:wght@700&amp;family=Roboto+Slab:wght@700&amp;family=Cinzel:wght@700&amp;family=Dancing+Script:wght@700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F1D1A;background:#F4F3EF}
+a{color:inherit;text-decoration:none}
+input,select,button{font:inherit;color:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1F1D1A;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:100%;min-height:900px;display:flex;flex-direction:column;background:#F4F3EF">
+
+<header style="height:56px;box-sizing:border-box;background:#fff;border-bottom:1px solid #E4E1DA;display:flex;align-items:center;gap:32px;padding:0 24px;flex-wrap:wrap">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div aria-hidden="true" style="width:26px;height:20px;box-sizing:border-box;background:#E10F1A;border:2px solid #FFE500;border-radius:3px"></div>
+    <span style="font-weight:700;font-size:15px;letter-spacing:-0.01em">In bảng chức danh</span>
+  </div>
+  <nav aria-label="Chức năng" style="display:flex;gap:4px;height:56px">
+    <span aria-current="page" style="display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:600;border-bottom:2px solid #B83227;box-sizing:border-box">Từng bảng</span>
+    <a href="Import.dc.html" style="display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:500;color:#6B665E;border-bottom:2px solid transparent;box-sizing:border-box">Nhập từ Excel</a>
+  </nav>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#6B665E">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B665E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    Dữ liệu chỉ xử lý trên máy bạn, không tải lên server
+  </div>
+</header>
+
+<div style="flex:1;display:flex;flex-wrap:wrap;align-items:stretch">
+
+  <aside style="flex:0 0 400px;box-sizing:border-box;background:#fff;border-right:1px solid #E4E1DA;padding:20px 24px;display:flex;flex-direction:column;gap:22px">
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">Loại biển</h2>
+      <div role="group" aria-label="Loại biển" style="display:flex;flex-direction:column;gap:8px">
+        <button type="button" onClick="{{setMica}}" aria-pressed="{{isMica}}" style="{{typeMica}}">
+          <span style="font-size:14px;font-weight:700">Mica để bàn</span>
+          <span style="font-size:12px;font-weight:400;color:#4A463F">Mẫu tiêu chuẩn, in giấy hoặc decal. Bảng màu cố định.</span>
+        </button>
+        <button type="button" onClick="{{setBronze}}" aria-pressed="{{isBronze}}" style="{{typeBronze}}">
+          <span style="font-size:14px;font-weight:700">Đồng đế gỗ</span>
+          <span style="font-size:12px;font-weight:400;color:#4A463F">Chỉ huy, lãnh đạo cấp cao. Chỉnh màu tự do, xuất file gửi xưởng.</span>
+        </button>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">1 · Nội dung</h2>
+      <div role="group" aria-label="Số dòng chữ" style="display:flex;background:#F0EEE9;border-radius:8px;padding:3px">
+        <button type="button" onClick="{{setThree}}" aria-pressed="{{isThree}}" style="{{segThree}}">3 dòng</button>
+        <button type="button" onClick="{{setOne}}" aria-pressed="{{isOne}}" style="{{segOne}}">1 dòng</button>
+      </div>
+      <sc-if value="{{isThree}}" hint-placeholder-val="{{true}}">
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <label for="rank" style="font-size:13px;font-weight:500;color:#3A3732">Cấp bậc</label>
+            <input id="rank" type="text" value="{{rank}}" onInput="{{onRank}}" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #CFCBC2;border-radius:8px;padding:0 12px;font-size:14px;background:#fff">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <label for="name" style="font-size:13px;font-weight:500;color:#3A3732">Họ và tên</label>
+            <input id="name" type="text" value="{{name}}" onInput="{{onName}}" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #CFCBC2;border-radius:8px;padding:0 12px;font-size:14px;background:#fff">
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <label for="role" style="font-size:13px;font-weight:500;color:#3A3732">Chức vụ</label>
+            <input id="role" type="text" value="{{role}}" onInput="{{onRole}}" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #CFCBC2;border-radius:8px;padding:0 12px;font-size:14px;background:#fff">
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{isOne}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <label for="single" style="font-size:13px;font-weight:500;color:#3A3732">Nội dung (1 dòng)</label>
+          <input id="single" type="text" value="{{single}}" onInput="{{onSingle}}" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #CFCBC2;border-radius:8px;padding:0 12px;font-size:14px;background:#fff">
+        </div>
+      </sc-if>
+      <div style="display:flex;flex-wrap:wrap;gap:8px 20px">
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#3A3732">
+          <input type="checkbox" checked="{{upper}}" onChange="{{onUpper}}" style="width:16px;height:16px;margin:0"> Tự động IN HOA
+        </label>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#3A3732">
+          <input type="checkbox" checked="{{autofit}}" onChange="{{onAutofit}}" style="width:16px;height:16px;margin:0"> Tự co chữ vừa khung
+        </label>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">2 · Font chữ</h2>
+      <div style="max-height:312px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:6px;border:1px solid #E4E1DA;border-radius:10px;background:#FAF9F6">
+        <sc-for list="{{fonts}}" as="f" hint-placeholder-count="8">
+          <sc-if value="{{f.isHead}}" hint-placeholder-val="{{false}}">
+            <div style="padding:8px 6px 2px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#6B665E">{{f.title}}</div>
+          </sc-if>
+          <sc-if value="{{f.isFont}}" hint-placeholder-val="{{true}}">
+            <button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">
+              <span style="{{f.sampleStyle}}">TRẦN VĂN ÂN</span>
+              <span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:#4A463F;white-space:nowrap">{{f.label}}<sc-if value="{{f.def}}" hint-placeholder-val="{{false}}"><span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#FFE500;color:#1F1D1A">Mặc định</span></sc-if></span>
+            </button>
+          </sc-if>
+        </sc-for>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" style="flex:1 1 150px;height:36px;padding:0 8px;border:1.5px dashed #9A958A;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:#7E1F16;cursor:pointer;white-space:nowrap">+ Tải font (.ttf, .otf)</button>
+        <button type="button" style="flex:1 1 150px;height:36px;padding:0 8px;border:1.5px dashed #9A958A;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:#7E1F16;cursor:pointer;white-space:nowrap">+ Dùng font cài trên máy</button>
+      </div>
+      <p style="margin:0;font-size:12px;line-height:1.5;color:#6B665E">Danh sách hiển thị bằng font tương đương miễn phí. Muốn ra đúng Times New Roman, Arial, Trajan... hãy dùng font cài trên máy hoặc tải font. App cảnh báo nếu font thiếu dấu tiếng Việt.</p>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">3 · Kích thước đơn vị</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <sc-for list="{{presets}}" as="p" hint-placeholder-count="3">
+          <button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">{{p.label}}</button>
+        </sc-for>
+        <button type="button" style="flex:1 1 calc(50% - 4px);height:36px;padding:0 8px;border:1.5px dashed #9A958A;border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:#7E1F16;cursor:pointer;white-space:nowrap">+ Lưu kích thước này</button>
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:8px">
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+          <label for="wcm" style="font-size:13px;font-weight:500;color:#3A3732">Rộng (cm)</label>
+          <input id="wcm" type="text" inputmode="decimal" value="{{wText}}" onInput="{{onW}}" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #CFCBC2;border-radius:8px;padding:0 12px;font-size:14px;background:#fff">
+        </div>
+        <span aria-hidden="true" style="padding-bottom:10px;color:#6B665E">×</span>
+        <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+          <label for="hcm" style="font-size:13px;font-weight:500;color:#3A3732">Cao (cm)</label>
+          <input id="hcm" type="text" inputmode="decimal" value="{{hText}}" onInput="{{onH}}" style="width:100%;box-sizing:border-box;height:40px;border:1px solid #CFCBC2;border-radius:8px;padding:0 12px;font-size:14px;background:#fff">
+        </div>
+      </div>
+      <p style="margin:0;font-size:12px;line-height:1.5;color:#6B665E">* Kích thước nhỏ 15 × 9 cm là ước lượng. Sửa hai ô số cho đúng chuẩn đơn vị rồi bấm "Lưu kích thước này". Danh sách lưu trên máy này.</p>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">4 · Màu sắc</h2>
+      <sc-if value="{{isMica}}" hint-placeholder-val="{{true}}">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;background:#F4F3EF;font-size:12px;color:#4A463F">
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4A463F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+            Bảng màu chuẩn, không chỉnh tự do. Viền lấy theo màu chữ.
+          </div>
+          <sc-for list="{{pals}}" as="p" hint-placeholder-count="3">
+            <button type="button" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="{{p.style}}">
+              <span style="{{p.miniStyle}}"><span style="{{p.miniFrame}}">ĐẠI TÁ</span></span>
+              <span style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                <span style="font-size:13px;font-weight:700">{{p.title}}</span>
+                <span style="font-size:12px;font-weight:400;color:#4A463F">{{p.desc}}</span>
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{isBronze}}" hint-placeholder-val="{{false}}">
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <sc-for list="{{bronzeRows}}" as="r" hint-placeholder-count="2">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <span style="font-size:13px;font-weight:500;color:#3A3732">{{r.title}}</span>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                <sc-for list="{{r.sw}}" as="c" hint-placeholder-count="5">
+                  <button type="button" onClick="{{c.pick}}" aria-label="{{c.label}}" aria-pressed="{{c.on}}" style="{{c.style}}"></button>
+                </sc-for>
+                <label style="display:flex;align-items:center;gap:8px">
+                  <input type="color" value="{{r.pickVal}}" onInput="{{r.onPick}}" aria-label="Chọn màu khác" style="width:30px;height:30px;padding:0;border:1px solid #CFCBC2;border-radius:50%;background:none;cursor:pointer">
+                  <span style="font-size:12px;color:#6B665E">{{r.hex}}</span>
+                </label>
+              </div>
+            </div>
+          </sc-for>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#3A3732">
+            <input type="checkbox" checked="{{linked}}" onChange="{{onLinked}}" style="width:16px;height:16px;margin:0"> Khung cùng màu chữ
+          </label>
+        </div>
+      </sc-if>
+    </section>
+  </aside>
+
+  <main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column">
+    <div style="display:flex;align-items:center;gap:16px;padding:12px 24px;background:#fff;border-bottom:1px solid #E4E1DA;flex-wrap:wrap">
+      <sc-if value="{{isMica}}" hint-placeholder-val="{{true}}">
+        <div role="group" aria-label="Chế độ in" style="display:flex;background:#F0EEE9;border-radius:8px;padding:3px">
+          <button type="button" onClick="{{setSingle}}" aria-pressed="{{isSingleMode}}" style="{{segSingle}}">1 mặt</button>
+          <button type="button" onClick="{{setFold}}" aria-pressed="{{isFold}}" style="{{segFold}}">Gập đôi</button>
+          <button type="button" onClick="{{setDouble}}" aria-pressed="{{isDouble}}" style="{{segDouble}}">2 trang (dán)</button>
+        </div>
+      </sc-if>
+      <sc-if value="{{isBronze}}" hint-placeholder-val="{{false}}">
+        <span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#F0EEE9">Biển đồng · xuất file gửi xưởng</span>
+      </sc-if>
+      <span style="font-size:13px;color:#4A463F;flex:1 1 320px">{{modeHint}}</span>
+    </div>
+
+    <div style="flex:1;min-height:640px;background:#E9E7E1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px">
+      <div style="{{sheetStyle}}">
+        <sc-for list="{{plates}}" as="p" hint-placeholder-count="2">
+          <div style="{{p.plateStyle}}">
+            <div style="{{p.frameStyle}}">
+              <sc-if value="{{p.three}}" hint-placeholder-val="{{true}}">
+                <div style="{{p.rankStyle}}">{{p.rank}}</div>
+                <div style="{{p.nameStyle}}">{{p.name}}</div>
+                <div style="{{p.roleStyle}}">{{p.role}}</div>
+              </sc-if>
+              <sc-if value="{{p.one}}" hint-placeholder-val="{{false}}">
+                <div style="{{p.oneStyle}}">{{p.single}}</div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+        <sc-if value="{{isFold}}" hint-placeholder-val="{{false}}">
+          <div aria-hidden="true" style="{{foldStyle}}"></div>
+          <span style="{{foldChip}}">Đường gập</span>
+          <span style="position:absolute;top:8px;right:8px;z-index:2;font-size:11px;font-weight:600;color:#1F1D1A;background:rgba(255,255,255,.94);padding:3px 8px;border-radius:999px">Ô trên: xoay 180°</span>
+        </sc-if>
+      </div>
+      <div style="font-size:13px;color:#3A3732;text-align:center">{{sizeCaption}}</div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="1">
+          <span style="{{c.style}}">{{c.text}}</span>
+        </sc-for>
+      </div>
+    </div>
+
+    <sc-if value="{{tip}}" hint-placeholder-val="{{false}}">
+      <div style="padding:12px 24px;background:#FFF8E1;border-top:1px solid #F0DC9B;font-size:13px;line-height:1.5;color:#3A3732">{{tipText}}</div>
+    </sc-if>
+    <div style="display:flex;align-items:center;gap:12px;padding:14px 24px;background:#fff;border-top:1px solid #E4E1DA;flex-wrap:wrap">
+      <span style="font-size:13px;color:#4A463F;flex:1 1 240px">{{footerText}}</span>
+      <a href="Import.dc.html" style="display:inline-flex;align-items:center;height:40px;padding:0 16px;border:1px solid #CFCBC2;border-radius:8px;font-size:14px;font-weight:600;background:#fff">Nhập nhiều người từ Excel</a>
+      <button type="button" onClick="{{togTip}}" aria-pressed="{{tip}}" style="display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:1px solid #CFCBC2;border-radius:8px;font-size:14px;font-weight:600;background:#fff;cursor:pointer">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1F1D1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="9" rx="2"/><path d="M7 14h10v7H7z"/></svg>
+        In ngay
+      </button>
+      <a href="Export.dc.html" style="display:inline-flex;align-items:center;height:40px;padding:0 20px;border-radius:8px;font-size:14px;font-weight:600;background:#B83227;color:#fff">Xuất file</a>
+    </div>
+  </main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { type: 'mica', lines: '3', mode: 'single', preset: 'L', cw: '24', ch: '12,5', font: 'sans', pal: 'std', rank: 'Đại tá', name: 'Trần Văn An', role: 'Phó chỉ huy trưởng - Trưởng đoàn', single: 'Ban tổ chức', upper: true, autofit: true, tc: '#D6AE3A', fc: '#D6AE3A', bg: '#7A1417', linked: true, tip: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const mica = s.type === 'mica';
+    const SG = 'Sans-serif', SE = 'Serif', SC = 'Chữ viết tay';
+    const FONTS = [
+      { id: 'sans', label: 'Sans-serif · đậm, hẹp', group: SG, def: true, fam: 'Anton, Impact, sans-serif', wt: 400, k: 0.5 },
+      { id: 'arial', label: 'Arial', group: SG, fam: 'Arimo, Arial, sans-serif', wt: 700, k: 0.72 },
+      { id: 'helv', label: 'Helvetica', group: SG, fam: 'Inter, Helvetica, sans-serif', wt: 700, k: 0.74 },
+      { id: 'calibri', label: 'Calibri', group: SG, fam: 'Carlito, Calibri, sans-serif', wt: 700, k: 0.62 },
+      { id: 'myriad', label: 'Myriad', group: SG, fam: "'Source Sans 3', sans-serif", wt: 700, k: 0.64 },
+      { id: 'franklin', label: 'Franklin Gothic', group: SG, fam: "'Libre Franklin', sans-serif", wt: 700, k: 0.7 },
+      { id: 'futura', label: 'Futura', group: SG, fam: 'Jost, sans-serif', wt: 700, k: 0.68 },
+      { id: 'optima', label: 'Optima', group: SG, fam: 'Marcellus, serif', wt: 400, k: 0.72 },
+      { id: 'times', label: 'Times New Roman', group: SE, fam: 'Tinos, "Times New Roman", serif', wt: 700, k: 0.7 },
+      { id: 'garamond', label: 'Garamond', group: SE, fam: "'EB Garamond', serif", wt: 700, k: 0.64 },
+      { id: 'bodoni', label: 'Bodoni', group: SE, fam: "'Bodoni Moda', serif", wt: 700, k: 0.72 },
+      { id: 'clarendon', label: 'Clarendon', group: SE, fam: "'Roboto Slab', serif", wt: 700, k: 0.76 },
+      { id: 'trajan', label: 'Trajan', group: SE, fam: 'Cinzel, serif', wt: 700, k: 0.8 },
+      { id: 'corsiva', label: 'Monotype Corsiva', group: SC, fam: "'Dancing Script', cursive", wt: 700, k: 0.62 }
+    ];
+    const FONT_ROWS = [];
+    let lastG = '';
+    FONTS.forEach(f => { if (f.group !== lastG) { FONT_ROWS.push({ head: f.group }); lastG = f.group; } FONT_ROWS.push(f); });
+    const F = FONTS.find(f => f.id === s.font) || FONTS[0];
+    const PRE = [
+      { id: 'L', label: 'Lớn · 24 × 12,5 cm', w: 240, h: 125 },
+      { id: 'S', label: 'Nhỏ · 15 × 9 cm *', w: 150, h: 90 },
+      { id: 'custom', label: 'Tuỳ chỉnh', w: 0, h: 0 }
+    ];
+    const PAL = {
+      std: { bg: '#E10F1A', tc: '#FFE500', title: 'Chuẩn · đỏ, vàng', desc: 'Nền đỏ tươi, chữ và khung vàng tươi' },
+      blue: { bg: '#14357A', tc: '#FFFFFF', title: 'Hội nghị · xanh dương', desc: 'Nền xanh dương đậm, chữ và khung trắng' },
+      green: { bg: '#1F5A32', tc: '#FFE500', title: 'Hội nghị · xanh lá', desc: 'Nền xanh quân phục, chữ và khung vàng' }
+    };
+    const cmTxt = v => String(Math.round(v) / 10).replace('.', ',');
+    const num = t => parseFloat(String(t).replace(',', '.'));
+    const cur = PRE.find(p => p.id === s.preset) || PRE[0];
+    const custom = s.preset === 'custom';
+    const w = custom ? Math.max(20, (num(s.cw) || 24) * 10) : cur.w;
+    const h = custom ? Math.max(20, (num(s.ch) || 12.5) * 10) : cur.h;
+    const mode = mica ? s.mode : 'single';
+    const fold = mode === 'fold';
+    const three = s.lines === '3';
+    const totalH = fold ? 2 * h : h;
+    const k = Math.min(760 / w, (fold ? 540 : 500) / totalH);
+    const pw = Math.round(w * k), ph = Math.round(h * k);
+    const bgC = mica ? PAL[s.pal].bg : s.bg;
+    const tcC = mica ? PAL[s.pal].tc : s.tc;
+    const fcC = mica ? tcC : (s.linked ? s.tc : s.fc);
+    const T = t => (s.upper ? (t || '').toUpperCase() : (t || ''));
+    const chips = [];
+    const line = (label, txt, base, canWrap) => {
+      const need = (pw * 0.8) / (Math.max(txt.length, 3) * F.k);
+      const r = Math.min(1, need / base);
+      if (!s.autofit) { if (r < 1) chips.push([label + ' tràn khung', 'e']); return { fs: base, wrap: false }; }
+      if (canWrap && r < 0.6) { chips.push([label + ' xuống 2 dòng', 'w']); return { fs: base * 0.8, wrap: true }; }
+      if (r < 0.97) chips.push([label + ' co còn ' + Math.round(r * 100) + '%', 'w']);
+      return { fs: base * r, wrap: false };
+    };
+    const rank = T(s.rank), name = T(s.name), role = T(s.role), single = T(s.single);
+    let rF, nF, oF, sF;
+    if (three) { rF = line('Cấp bậc', rank, ph * 0.13, false); nF = line('Tên', name, ph * 0.3, false); oF = line('Chức vụ', role, ph * 0.115, true); }
+    else { sF = line('Nội dung', single, ph * 0.34, false); }
+    if (!chips.length) chips.push(['Chữ vừa khung, giữ cỡ chuẩn', 'ok']);
+    const chipCss = { w: 'background:#FCEFD0;color:#6B4300', e: 'background:#FBE3DF;color:#8A1C12', ok: 'background:#E3F2E8;color:#1B5E34' };
+    const txt = (f) => `font-family:${F.fam};font-weight:${F.wt};color:${tcC};line-height:1.2;text-align:center;font-size:${f.fs}px;white-space:${f.wrap ? 'normal' : 'nowrap'};${f.wrap ? 'max-width:88%;' : ''}`;
+    const inset = Math.round(ph * 0.045), bd = Math.max(2, Math.round(ph * 0.014));
+    const mk = (rot, key) => ({
+      key,
+      plateStyle: `position:relative;flex:none;box-sizing:border-box;width:${pw}px;height:${ph}px;background:${bgC};${rot ? 'transform:rotate(180deg);' : ''}`,
+      frameStyle: `position:absolute;inset:${inset}px;border:${bd}px solid ${fcC};box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${Math.round(ph * 0.03)}px`,
+      three, one: !three, rank, name, role, single,
+      rankStyle: three ? txt(rF) : '', nameStyle: three ? txt(nF) : '', roleStyle: three ? txt(oF) : '',
+      oneStyle: !three ? txt(sF) : ''
+    });
+    const plates = fold ? [mk(true, 't'), mk(false, 'b')] : [mk(false, 'b')];
+    const fits = (a, b) => w <= a && totalH <= b;
+    let paper;
+    if (fold) paper = fits(148, 210) ? 'A5 dọc (148 × 210)' : fits(210, 297) ? 'A4 dọc (210 × 297)' : fits(297, 210) ? 'A4 ngang (297 × 210)' : fits(297, 420) ? 'A3 dọc (297 × 420)' : fits(420, 297) ? 'A3 ngang (420 × 297)' : 'lớn hơn A3, cần in khổ lớn';
+    else paper = fits(297, 210) ? 'A4 ngang (297 × 210)' : fits(210, 297) ? 'A4 dọc (210 × 297)' : fits(297, 420) ? 'A3 dọc (297 × 420)' : fits(420, 297) ? 'A3 ngang (420 × 297)' : 'lớn hơn A3, cần in khổ lớn';
+    const needA3 = paper.indexOf('A3') === 0;
+    const seg = on => `flex:1;height:34px;padding:0 12px;border:0;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;${on ? 'background:#fff;color:#1F1D1A;box-shadow:0 1px 2px rgba(0,0,0,.18)' : 'background:transparent;color:#6B665E'}`;
+    const typeBtn = on => `display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 14px;border-radius:10px;cursor:pointer;background:${on ? '#FFF8F6' : '#fff'};border:${on ? '2px solid #B83227' : '1px solid #CFCBC2'};${on ? '' : 'margin:1px;'}`;
+    const sw = (c, on) => `width:30px;height:30px;padding:0;border-radius:50%;border:1px solid #CFCBC2;cursor:pointer;flex:none;background:${c};${on ? 'box-shadow:0 0 0 2px #fff,0 0 0 4px #1F1D1A;' : ''}`;
+    const hex = v => (/^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '#ffffff');
+    const GOLD = [['#D6AE3A', 'Vàng kim'], ['#FFE500', 'Vàng tươi'], ['#FFFFFF', 'Trắng'], ['#1F1D1A', 'Đen'], ['#E10F1A', 'Đỏ tươi']];
+    const BGS = [['#7A1417', 'Đỏ đô'], ['#E10F1A', 'Đỏ tươi'], ['#4A2A18', 'Nâu gụ'], ['#14357A', 'Xanh dương'], ['#1F1D1A', 'Đen']];
+    const mkRow = (title, key, list) => ({
+      title, hex: s[key].toUpperCase(), pickVal: hex(s[key]),
+      onPick: e => this.setState({ [key]: e.target.value }),
+      sw: list.map(([c, l]) => { const on = s[key].toLowerCase() === c.toLowerCase(); return { label: l, on, style: sw(c, on), pick: () => this.setState({ [key]: c }) }; })
+    });
+    const bronzeRows = [mkRow('Màu chữ', 'tc', GOLD)].concat(s.linked ? [] : [mkRow('Màu khung', 'fc', GOLD)], [mkRow('Màu nền', 'bg', BGS)]);
+    let modeHint;
+    if (!mica) modeHint = 'Màu hiển thị là mô phỏng. Màu thật do xưởng sơn và ăn mòn. Xuất SVG hoặc PDF vector để gửi xưởng.';
+    else if (mode === 'fold') modeHint = needA3 ? 'Cần giấy A3. Máy in chỉ có A4: dùng "2 trang (dán)".' : '1 tờ giấy, ô trên xoay 180°. Gập ở đường giữa rồi dựng lên.';
+    else if (mode === 'double') modeHint = 'Xuất 2 trang giống nhau. In rồi dán lưng vào nhau.';
+    else modeHint = 'Mỗi bảng 1 ô. Cắt rồi lồng vào đế mica.';
+    return {
+      isMica: mica, isBronze: !mica,
+      typeMica: typeBtn(mica), typeBronze: typeBtn(!mica),
+      setMica: () => this.setState({ type: 'mica' }), setBronze: () => this.setState({ type: 'bronze' }),
+      isThree: three, isOne: !three,
+      segThree: seg(three), segOne: seg(!three),
+      setThree: () => this.setState({ lines: '3' }), setOne: () => this.setState({ lines: '1' }),
+      rank: s.rank, name: s.name, role: s.role, single: s.single, upper: s.upper, autofit: s.autofit, linked: s.linked,
+      onRank: e => this.setState({ rank: e.target.value }), onName: e => this.setState({ name: e.target.value }),
+      onRole: e => this.setState({ role: e.target.value }), onSingle: e => this.setState({ single: e.target.value }),
+      onUpper: () => this.setState({ upper: !s.upper }), onAutofit: () => this.setState({ autofit: !s.autofit }), onLinked: () => this.setState({ linked: !s.linked }),
+      fonts: FONT_ROWS.map(f => f.head ? { isHead: true, isFont: false, title: f.head } : ({
+        isHead: false, isFont: true, label: f.label, def: !!f.def, on: s.font === f.id, pick: () => this.setState({ font: f.id }),
+        sampleStyle: `font-family:${f.fam};font-weight:${f.wt};font-size:17px;line-height:1.25;white-space:nowrap;color:#1F1D1A`,
+        style: `display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;box-sizing:border-box;height:46px;padding:0 12px;border-radius:10px;cursor:pointer;text-align:left;background:${s.font === f.id ? '#FFF8F6' : '#fff'};border:${s.font === f.id ? '2px solid #B83227' : '1px solid #CFCBC2'};`
+      })),
+      presets: PRE.map(p => ({ label: p.label, on: s.preset === p.id, pick: () => this.setState({ preset: p.id }), style: `flex:1 1 calc(50% - 4px);height:36px;padding:0 8px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;${s.preset === p.id ? 'border:1.5px solid #B83227;background:#FBEDEA;color:#7E1F16' : 'border:1px solid #CFCBC2;background:#fff;color:#1F1D1A'}` })),
+      wText: custom ? s.cw : cmTxt(cur.w), hText: custom ? s.ch : cmTxt(cur.h),
+      onW: e => this.setState({ preset: 'custom', cw: e.target.value, ch: custom ? s.ch : cmTxt(h) }),
+      onH: e => this.setState({ preset: 'custom', ch: e.target.value, cw: custom ? s.cw : cmTxt(w) }),
+      pals: Object.keys(PAL).map(id => { const p = PAL[id], on = s.pal === id; return {
+        title: p.title, desc: p.desc, on, pick: () => this.setState({ pal: id }),
+        style: `display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer;background:${on ? '#FFF8F6' : '#fff'};border:${on ? '2px solid #B83227' : '1px solid #CFCBC2'};${on ? '' : 'margin:1px;'}`,
+        miniStyle: `position:relative;flex:none;width:64px;height:40px;box-sizing:border-box;background:${p.bg}`,
+        miniFrame: `position:absolute;inset:4px;border:1.5px solid ${p.tc};box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:Anton,Impact,sans-serif;font-size:12px;color:${p.tc}`
+      }; }),
+      bronzeRows,
+      isFold: fold, isSingleMode: mode === 'single', isDouble: mode === 'double',
+      segSingle: seg(mode === 'single'), segFold: seg(mode === 'fold'), segDouble: seg(mode === 'double'),
+      setSingle: () => this.setState({ mode: 'single' }), setFold: () => this.setState({ mode: 'fold' }), setDouble: () => this.setState({ mode: 'double' }),
+      modeHint, plates,
+      sheetStyle: `position:relative;display:flex;flex-direction:column;width:${pw}px;height:${fold ? 2 * ph : ph}px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 8px 24px rgba(0,0,0,.10)`,
+      foldStyle: `position:absolute;left:0;right:0;top:${ph}px;border-top:1.5px dashed #F4F3EF;mix-blend-mode:difference;z-index:1`,
+      foldChip: `position:absolute;left:8px;top:${ph - 11}px;z-index:2;font-size:11px;font-weight:600;color:#1F1D1A;background:rgba(255,255,255,.94);padding:2px 8px;border-radius:999px`,
+      sizeCaption: `Mỗi bảng ${cmTxt(w)} × ${cmTxt(h)} cm · giấy cần dùng: ${paper}`,
+      chips: chips.map(c => ({ text: c[0], style: `font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;${chipCss[c[1]]}` })),
+      tip: s.tip, togTip: () => this.setState({ tip: !s.tip }),
+      tipText: `Sẽ mở hộp thoại in của trình duyệt: khổ giấy ${paper} đã đặt sẵn, lề 0, tỉ lệ 100%. Bạn chọn máy in và bật In màu.`,
+      footerText: mica ? `${mode === 'fold' ? 'Gập đôi' : mode === 'double' ? '2 trang (dán)' : '1 mặt'} · ${paper}. Xem trước đúng tỉ lệ.` : `Biển đồng · ${paper}. Xem trước đúng tỉ lệ.`
+    };
+  }
+}
+</script>
+</body>
+</html>

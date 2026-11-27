@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Xuất file in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F1D1A;background:#F4F3EF}
+a{color:inherit;text-decoration:none}
+input,select,button{font:inherit;color:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1F1D1A;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:100%;min-height:900px;display:flex;flex-direction:column;background:#F4F3EF">
+
+<header style="height:56px;box-sizing:border-box;background:#fff;border-bottom:1px solid #E4E1DA;display:flex;align-items:center;gap:32px;padding:0 24px;flex-wrap:wrap">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div aria-hidden="true" style="width:26px;height:20px;box-sizing:border-box;background:#E10F1A;border:2px solid #FFE500;border-radius:3px"></div>
+    <span style="font-weight:700;font-size:15px;letter-spacing:-0.01em">In bảng chức danh</span>
+  </div>
+  <nav aria-label="Chức năng" style="display:flex;gap:4px;height:56px">
+    <a href="Main.dc.html" style="display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:500;color:#6B665E;border-bottom:2px solid transparent;box-sizing:border-box">Từng bảng</a>
+    <a href="Import.dc.html" style="display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:500;color:#6B665E;border-bottom:2px solid transparent;box-sizing:border-box">Nhập từ Excel</a>
+    <span aria-current="page" style="display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:600;border-bottom:2px solid #B83227;box-sizing:border-box">Xuất file</span>
+  </nav>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#6B665E">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B665E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    Dữ liệu chỉ xử lý trên máy bạn, không tải lên server
+  </div>
+</header>
+
+<div style="flex:1;display:flex;flex-wrap:wrap;align-items:flex-start;gap:24px;padding:24px">
+
+  <main style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+    <div>
+      <a href="Import.dc.html" style="font-size:13px;font-weight:600;color:#B83227;text-decoration:underline">← Quay lại danh sách</a>
+      <h1 style="margin:8px 0 4px;font-size:24px;font-weight:700;letter-spacing:-0.02em">Xuất 9 bảng chức danh</h1>
+      <p style="margin:0;font-size:14px;color:#4A463F">Chọn mục đích, app đặt sẵn định dạng và tuỳ chọn phù hợp. Bạn vẫn chỉnh lại được từng mục.</p>
+    </div>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">Mục đích</h2>
+      <div role="group" aria-label="Mục đích" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+        <button type="button" onClick="{{setPrint}}" aria-pressed="{{isPrint}}" style="{{purPrint}}">
+          <span style="font-size:15px;font-weight:700">In giấy hoặc decal</span>
+          <span style="font-size:13px;line-height:1.5;color:#4A463F;font-weight:400">Máy in văn phòng hoặc cửa hàng in. PDF, màu RGB, chữ giữ nguyên font.</span>
+        </button>
+        <button type="button" onClick="{{setShop}}" aria-pressed="{{isShop}}" style="{{purShop}}">
+          <span style="font-size:15px;font-weight:700">Gửi xưởng hoặc nhà in</span>
+          <span style="font-size:13px;line-height:1.5;color:#4A463F;font-weight:400">Biển đồng, in offset. PDF vector, chữ chuyển thành đường nét, màu CMYK.</span>
+        </button>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">Định dạng file</h2>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+        <sc-for list="{{formats}}" as="f" hint-placeholder-count="4">
+          <button type="button" onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="{{f.style}}">
+            <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="font-size:15px;font-weight:700">{{f.title}}</span>
+              <sc-if value="{{f.rec}}" hint-placeholder-val="{{false}}"><span style="font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#FFE500;color:#1F1D1A">Khuyến nghị</span></sc-if>
+            </span>
+            <span style="font-size:13px;line-height:1.5;color:#4A463F;font-weight:400">{{f.desc}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </section>
+
+    <section style="background:#fff;border:1px solid #E4E1DA;border-radius:12px;display:flex;flex-direction:column">
+      <h2 style="margin:0;padding:16px 20px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E;border-bottom:1px solid #E4E1DA">Tuỳ chọn</h2>
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid #EFEDE8">
+        <div style="flex:1 1 260px">
+          <div style="font-size:14px;font-weight:600">Hệ màu</div>
+          <p style="margin:4px 0 0;font-size:13px;line-height:1.5;color:#4A463F">{{colorHelp}}</p>
+        </div>
+        <div role="group" aria-label="Hệ màu" style="display:flex;background:#F0EEE9;border-radius:8px;padding:3px">
+          <button type="button" onClick="{{setRgb}}" aria-pressed="{{isRgb}}" style="{{segRgb}}">RGB · máy in văn phòng</button>
+          <button type="button" onClick="{{setCmyk}}" aria-pressed="{{isCmyk}}" style="{{segCmyk}}">CMYK · nhà in, xưởng</button>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #EFEDE8;font-size:14px">
+        <input type="checkbox" checked="{{outline}}" onChange="{{togOutline}}" style="width:16px;height:16px;margin:0">
+        <span><strong style="font-weight:600">Chuyển chữ thành đường nét (outline)</strong> <span style="color:#6B665E">nên bật khi gửi xưởng: không lo thiếu font, nhưng chữ không sửa được nữa</span></span>
+      </label>
+      <label style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #EFEDE8;font-size:14px">
+        <input type="checkbox" checked="{{foldLine}}" onChange="{{togFold}}" style="width:16px;height:16px;margin:0">
+        <span><strong style="font-weight:600">Vạch gập ở giữa</strong> <span style="color:#6B665E">chỉ dùng khi in gập đôi</span></span>
+      </label>
+      <label style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #EFEDE8;font-size:14px">
+        <input type="checkbox" checked="{{crop}}" onChange="{{togCrop}}" style="width:16px;height:16px;margin:0">
+        <span><strong style="font-weight:600">Dấu cắt</strong> <span style="color:#6B665E">ở bốn góc mỗi bảng để cắt đúng kích thước</span></span>
+      </label>
+      <label style="display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid #EFEDE8;font-size:14px">
+        <input type="checkbox" checked="{{bleed}}" onChange="{{togBleed}}" style="width:16px;height:16px;margin:0">
+        <span><strong style="font-weight:600">Tràn lề 3 mm</strong> <span style="color:#6B665E">chỉ cần khi nhà in cắt xén cho bạn</span></span>
+      </label>
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px">
+        <label for="fname" style="font-size:14px;font-weight:600">Tên file</label>
+        <input id="fname" type="text" value="{{fname}}" onInput="{{onName}}" style="flex:1 1 240px;max-width:360px;height:40px;box-sizing:border-box;border:1px solid #CFCBC2;border-radius:8px;padding:0 12px;font-size:14px;background:#fff">
+      </div>
+    </section>
+  </main>
+
+  <aside aria-label="Tóm tắt và hướng dẫn in" style="flex:0 0 400px;display:flex;flex-direction:column;gap:16px">
+    <section style="background:#fff;border:1px solid #E4E1DA;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:16px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">Tóm tắt</h2>
+      <dl style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:10px 16px;font-size:14px">
+        <dt style="color:#6B665E">Loại biển</dt><dd style="margin:0;font-weight:600;text-align:right">Mica · Chuẩn đỏ, vàng</dd>
+        <dt style="color:#6B665E">Số bảng</dt><dd style="margin:0;font-weight:600;text-align:right">9 người</dd>
+        <dt style="color:#6B665E">Kích thước</dt><dd style="margin:0;font-weight:600;text-align:right">Lớn · 24 × 12,5 cm</dd>
+        <dt style="color:#6B665E">Font</dt><dd style="margin:0;font-weight:600;text-align:right">{{fontLine}}</dd>
+        <dt style="color:#6B665E">Kiểu in</dt><dd style="margin:0;font-weight:600;text-align:right">1 mặt · giấy A4 ngang</dd>
+        <dt style="color:#6B665E">Màu</dt><dd style="margin:0;font-weight:600;text-align:right">{{colorLabel}}</dd>
+        <dt style="color:#6B665E">Bạn nhận</dt><dd style="margin:0;font-weight:600;text-align:right">{{fileLine}}</dd>
+      </dl>
+      <button type="button" style="height:48px;border:0;border-radius:8px;background:#B83227;color:#fff;font-size:15px;font-weight:600;cursor:pointer">{{dlLabel}}</button>
+      <sc-if value="{{canPrint}}" hint-placeholder-val="{{true}}">
+        <button type="button" style="height:42px;border:1px solid #CFCBC2;border-radius:8px;background:#fff;font-size:14px;font-weight:600;cursor:pointer">Mở hộp thoại in ngay</button>
+      </sc-if>
+      <div style="font-size:12px;color:#6B665E;line-height:1.5">File lưu tên: <strong style="font-weight:600;color:#1F1D1A">{{outName}}</strong></div>
+    </section>
+
+    <sc-if value="{{isShop}}" hint-placeholder-val="{{false}}">
+      <section style="background:#EAF1FB;border:1px solid #B9CFEE;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:8px">
+        <h2 style="margin:0;font-size:15px;font-weight:700">Gửi xưởng</h2>
+        <p style="margin:0;font-size:13px;line-height:1.55;color:#2B3A55">PDF vector với chữ đã chuyển thành đường nét thường mở được trong Corel hoặc Illustrator mà không lỗi font. Nên hỏi xưởng định dạng họ nhận, rồi chọn PDF hoặc SVG tương ứng.</p>
+      </section>
+    </sc-if>
+
+    <section style="background:#FFF8E1;border:1px solid #F0DC9B;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:15px;font-weight:700">Trước khi in, để ra giống mẫu</h2>
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5;color:#3A3732">
+        <li>Chọn in <strong style="font-weight:600">Màu</strong>, không chọn Đen trắng.</li>
+        <li>Tỷ lệ <strong style="font-weight:600">100% (Actual size)</strong>, tắt "Fit to page", nếu không kích thước sẽ sai.</li>
+        <li>Tắt chế độ tiết kiệm mực. Dùng giấy dày hơn giấy văn phòng thường để bảng đứng vững.</li>
+        <li>In thử 1 trang trước khi in cả loạt.</li>
+      </ol>
+      <a href="Export.dc.html" style="font-size:13px;font-weight:600;color:#B83227;text-decoration:underline">Tải trang test màu (đỏ, vàng, viền)</a>
+    </section>
+
+    <section style="background:#fff;border:1px solid #E4E1DA;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:6px">
+      <h2 style="margin:0;font-size:15px;font-weight:700">In một cú bấm cho máy cố định</h2>
+      <p style="margin:0;font-size:13px;line-height:1.55;color:#4A463F">Nâng cao: tạo shortcut Chrome có thêm cờ <strong style="font-weight:600">--kiosk-printing</strong>, bấm "In ngay" là ra thẳng máy in mặc định, không hỏi. Chỉ nên dùng trên máy có máy in cố định.</p>
+    </section>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { purpose: 'print', fmt: 'pdf', color: 'rgb', outline: false, foldLine: false, crop: false, bleed: false, fname: 'bang-chuc-danh' };
+  }
+  renderVals() {
+    const s = this.state;
+    const F = [
+      { id: 'pdf', title: 'PDF · 1 file gộp', rec: true, desc: 'Mỗi người 1 trang, đúng thứ tự trong danh sách. Vector, mở lên là in một lần.', ext: '.pdf', line: '1 file PDF, 9 trang', btn: 'Tải PDF · 9 trang' },
+      { id: 'zip', title: 'ZIP · mỗi người 1 file PDF', rec: false, desc: 'Tên file dạng 01-Nguyen-Van-An.pdf. Hợp khi cần gửi riêng từng người hoặc in rời.', ext: '.zip', line: '1 ZIP chứa 9 file PDF', btn: 'Tải ZIP · 9 file PDF' },
+      { id: 'svg', title: 'SVG · vector', rec: false, desc: 'Mỗi người 1 file, nén trong ZIP. Để gửi xưởng hoặc chỉnh tiếp trong Corel, Illustrator, Inkscape.', ext: '-svg.zip', line: '1 ZIP chứa 9 file SVG', btn: 'Tải ZIP · 9 file SVG' },
+      { id: 'png', title: 'PNG · 300 hoặc 600 DPI', rec: false, desc: 'Mỗi người 1 ảnh, nén trong ZIP. Để chèn vào Word hoặc Canva, không dùng để gửi xưởng.', ext: '-png.zip', line: '1 ZIP chứa 9 ảnh PNG', btn: 'Tải ZIP · 9 ảnh PNG' }
+    ];
+    const cur = F.find(f => f.id === s.fmt);
+    const seg = on => `height:34px;padding:0 14px;border:0;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;${on ? 'background:#fff;color:#1F1D1A;box-shadow:0 1px 2px rgba(0,0,0,.18)' : 'background:transparent;color:#6B665E'}`;
+    const card = on => `display:flex;flex-direction:column;gap:8px;text-align:left;padding:16px;border-radius:12px;cursor:pointer;background:${on ? '#FFF8F6' : '#fff'};border:${on ? '2px solid #B83227' : '1px solid #CFCBC2'};${on ? '' : 'margin:1px;'}`;
+    const rgb = s.color === 'rgb';
+    const shop = s.purpose === 'shop';
+    const base = (s.fname || 'bang-chuc-danh').trim() || 'bang-chuc-danh';
+    return {
+      isPrint: !shop, isShop: shop, purPrint: card(!shop), purShop: card(shop),
+      setPrint: () => this.setState({ purpose: 'print', fmt: 'pdf', color: 'rgb', outline: false }),
+      setShop: () => this.setState({ purpose: 'shop', fmt: 'pdf', color: 'cmyk', outline: true }),
+      formats: F.map(f => ({ title: f.title, desc: f.desc, rec: f.rec, on: s.fmt === f.id, pick: () => this.setState({ fmt: f.id }), style: card(s.fmt === f.id) })),
+      isRgb: rgb, isCmyk: !rgb, segRgb: seg(rgb), segCmyk: seg(!rgb),
+      setRgb: () => this.setState({ color: 'rgb' }), setCmyk: () => this.setState({ color: 'cmyk' }),
+      colorHelp: rgb ? 'Phù hợp hầu hết máy in laser và phun màu văn phòng: máy tự đổi sang mực in.' : 'Dùng khi gửi nhà in hoặc xưởng. Màu đỏ, vàng có thể trầm hơn khi xem trên màn hình.',
+      colorLabel: rgb ? 'RGB' : 'CMYK',
+      outline: s.outline, foldLine: s.foldLine, crop: s.crop, bleed: s.bleed,
+      togOutline: () => this.setState({ outline: !s.outline }), togFold: () => this.setState({ foldLine: !s.foldLine }),
+      togCrop: () => this.setState({ crop: !s.crop }), togBleed: () => this.setState({ bleed: !s.bleed }),
+      fname: s.fname, onName: e => this.setState({ fname: e.target.value }),
+      canPrint: s.fmt === 'pdf' && !shop,
+      fontLine: s.outline ? 'Sans-serif đậm (đã chuyển thành nét)' : 'Sans-serif đậm (nhúng vào file)',
+      fileLine: cur.line, dlLabel: cur.btn, outName: base + cur.ext
+    };
+  }
+}
+</script>
+</body>
+</html>

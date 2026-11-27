@@ -1,0 +1,95 @@
+# Product spec (LOCKED by the product owner)
+
+Web app to design and print military "bảng chức danh" (name / title plates). It replaces CorelDRAW work
+(drag-and-drop, manual text scaling). Target users are military staff, not IT people: every flow must be
+simple, few options, Vietnamese UI copy, no jargon.
+
+Do not change anything in this file without asking the user. If something here is impossible or wrong,
+stop and report it (in Vietnamese) instead of silently deviating.
+
+## 1. Platform and constraints
+- Static front-end only. **No backend, no login, no server storage.** All data (names, Excel files, fonts) is processed in the browser and stays on the device. Never add analytics or third-party trackers.
+- Desktop/laptop first (Chrome / Edge, Windows most likely). Phone / PWA install is a later phase.
+- Hosting: Cloudflare Pages (free), default `*.pages.dev` domain first, custom domain later. Asset URLs must stay root-relative (`base: '/'`), no hard-coded absolute URLs, so a custom domain needs zero code change.
+- All fonts are self-hosted (no Google Fonts CDN): the unit network may block or lack internet.
+- Mode of deployment must also work as plain static files on an internal server.
+
+## 2. Plate content
+- 3 lines (Cấp bậc / Họ và tên / Chức vụ) or 1 line. Auto uppercase (Vietnamese-aware, `toLocaleUpperCase('vi')`) with a toggle.
+- Quick 1-line templates for conferences (see Phase 2): some built-in boards (BAN TỔ CHỨC, BAN CHÍNH TRỊ, BAN THAM MƯU, ...) plus ĐẠI BIỂU, KHÁCH MỜI, CHỦ TỌA, THƯ KÝ. There are many different "ban", so the list is editable and the user can always type freely.
+
+## 3. Plate types
+1. **Mica để bàn** (standard, most common). Locked palettes, no free colour picking, frame colour = text colour.
+   - Chuẩn: red background `#E10F1A`, yellow text/frame `#FFE500`
+   - Hội nghị xanh dương: `#14357A` background, white text/frame
+   - Hội nghị xanh lá: `#1F5A32` background, yellow text/frame
+   - Hex values are screen estimates; calibrated per unit in Phase 5 (print test page).
+2. **Đồng đế gỗ** (bronze on wood, for commanders). Free colours: text colour, frame colour (checkbox "Khung cùng màu chữ"), background colour. Output goes to a workshop (vector / outline text / CMYK).
+
+## 4. Sizes
+- Unit standard sizes + custom (cm, decimal comma). Known: **Lớn 24 × 12,5 cm** (confirmed). **Nhỏ 15 × 9 cm is only an estimate** (marked with `*`); the user edits and saves their own with "Lưu kích thước này" (stored locally).
+- Open question for the user: real small size and the full list of unit standard sizes.
+
+## 5. Fonts
+- Default: **"Sans-serif · đậm, hẹp"** (rendered with Anton).
+- Others: Arial, Helvetica, Calibri, Myriad, Franklin Gothic, Futura, Optima, Times New Roman, Garamond, Bodoni, Clarendon, Trajan, Monotype Corsiva.
+- Commercial fonts cannot be bundled, so each uses a free, Vietnamese-capable equivalent. **Verified** with `npm run check:fonts` (all 148 precomposed Vietnamese letters present):
+
+| UI name | Bundled equivalent |
+|---|---|
+| Sans-serif đậm, hẹp (default) | Anton |
+| Arial | Arimo |
+| Helvetica | Inter |
+| Calibri | Carlito |
+| Myriad | Source Sans 3 |
+| Franklin Gothic | Libre Franklin |
+| Futura | League Spartan |
+| Optima | Philosopher |
+| Times New Roman | Tinos |
+| Garamond | EB Garamond |
+| Bodoni | Playfair Display |
+| Clarendon | Roboto Slab |
+| Trajan | Cormorant SC |
+| Monotype Corsiva | Dancing Script |
+
+  (Jost, Marcellus, Bodoni Moda and Cinzel were rejected: they lack Vietnamese diacritics.)
+- Also: upload own font (.ttf / .otf) and "use font installed on this computer" (Local Font Access API, Chrome/Edge, permission-based, graceful fallback elsewhere).
+- Warn before printing if the chosen font lacks any glyph used in the text.
+
+## 6. Auto-fit
+- Toggle "Tự co chữ vừa khung" (default on). Text may use at most 80% of plate width.
+- Base sizes as a fraction of plate height: name 0.30, rank 0.13, role 0.115, single line 0.34.
+- If the role would shrink below 60% of base, it wraps to 2 lines (balanced split, 0.8 of base size).
+- Chips show what happened ("Chức vụ co còn 83%", "Chức vụ xuống 2 dòng"). With auto-fit off, overflow is an error chip.
+- Measurement must use the real font. Preview, PDF, SVG and PNG must all come from the same mm-based layout object (`src/lib/layout.ts`).
+
+## 7. Print modes (Mica)
+- **1 mặt** (default): one plate per cell.
+- **Gập đôi** (tent card): one sheet of W × 2H, top plate rotated 180°, fold line in the middle. Paper auto-chosen (A5/A4/A3, portrait/landscape); 24 × 12,5 needs A3.
+- **2 trang (dán)**: two identical pages, glued back to back (for printers without A3).
+- Bronze plates are always single.
+
+## 8. Excel import
+- One plate per row, columns Cấp bậc / Họ và tên / Chức vụ, auto column detection by header, manual mapping, "first row is header" toggle, downloadable .xlsx template. Blank rows skipped.
+- Row status: ready / long name (auto-fit) / missing info (not selected by default). Preview per row, select rows to export.
+- Per-person **number of copies** (default 1).
+- Row order is the file order. No drag-and-drop reordering and no inline row editing needed (user decision).
+
+## 9. Export
+- Purpose presets: **"In giấy hoặc decal"** (PDF, RGB, fonts embedded) and **"Gửi xưởng hoặc nhà in"** (PDF vector, text outlined, CMYK).
+- Formats: PDF merged (recommended), ZIP of per-person PDFs, SVG (ZIP), PNG 300/600 DPI (ZIP).
+- Options: RGB/CMYK, outline text, fold line, crop marks, 3 mm bleed, file name.
+- Printing: "In ngay" opens the browser print dialog with the paper size preset and 0 margin. Tip for fixed-printer PCs: Chrome `--kiosk-printing` shortcut. Desktop wrapper (Electron/Tauri) only if really needed later.
+- Browsers cannot list printers; do not pretend to.
+
+## 10. Persistence (local only, no config import/export)
+- Remember the last used settings (type, size, font, palette, mode) and reopen with them.
+- Saved custom sizes, editable list of quick templates.
+- Calibrated palette colours (Phase 5) are stored on the machine of the person who calibrated.
+- Explicitly NOT wanted: exporting/importing config files, drag-reorder rows, rank/title autocomplete, login, server storage. Keep the military users' workflow simple.
+
+## 11. Colour test page (Phase 5)
+- A printable test page (red, yellow, frame) so a manager can print once and adjust the two locked colours to match the unit's printer. Normal users cannot change locked colours.
+
+## 12. UI language and tone
+- All user-facing text in Vietnamese, plain words, no technical terms. Keep the existing wording style.

@@ -1,0 +1,98 @@
+# Build plan
+
+Work phase by phase. A phase is finished only when **every checkpoint passes**; then stop, report to the
+user (in Vietnamese, see AGENTS.md) and wait for the user to verify before starting the next phase.
+Read `docs/SPEC.md` first (locked requirements) and `AGENTS.md` (conventions).
+
+| # | Phase | Result the user can see |
+|---|---|---|
+| 1 | Scaffold + UI shell | **DONE.** App runs, 3 screens per design, live mm-based preview, 14 self-hosted fonts |
+| 2 | Editor complete + first deploy | Real editor features, settings remembered, live link on Cloudflare Pages for the unit managers |
+| 3 | PDF and printing | Real PDF (1 mặt / gập đôi / 2 trang), "In ngay", verified on a physical print |
+| 4 | Excel import | Real .xlsx import, copies per person, merged PDF of the whole list |
+| 5 | Other formats + colour accuracy | ZIP / SVG / PNG, CMYK + outline for workshops, colour test page and per-unit calibration |
+| 6 | Hardening + release | Offline/PWA, tests, user guide, final deploy, custom-domain instructions |
+
+Deployment is continuous: from Phase 2 on, every finished phase is pushed to `main` and Cloudflare Pages
+redeploys automatically, so managers always see the latest version at the same URL.
+
+## Phase 1 — Scaffold + UI shell (DONE)
+Delivered: Vite + React 19 + TypeScript + Tailwind v4 + Zustand; 3 screens (Từng bảng, Nhập từ Excel, Xuất file);
+mm-based layout engine (`src/lib/layout.ts`) with unit tests; canvas text measurement
+(`src/lib/measure.ts`); self-hosted fonts with a verified Vietnamese coverage script
+(`npm run check:fonts`). Import and Export screens use sample data. Buttons for later phases show a toast
+"Tính năng này sẽ làm ở Phase N".
+
+## Phase 2 — Editor complete + first deploy
+Goal: the Editor screen is fully real; the app is live for managers to try.
+1. **Persistence.** Persist last-used style and content to `localStorage` (Zustand `persist`, versioned key, safe fallback on corrupt data). "Lưu kích thước này" saves a named custom size (name defaults to `W × H cm`), listed next to the presets, deletable.
+2. **Quick templates.** For 1-line mode add a "Mẫu nhanh" chip row: BAN TỔ CHỨC, BAN CHÍNH TRỊ, BAN THAM MƯU, BAN HẬU CẦN, BAN KỸ THUẬT, ĐẠI BIỂU, KHÁCH MỜI, CHỦ TỌA, THƯ KÝ. One click fills the text. User can add/remove their own chips (stored locally). Free typing always works.
+3. **Fonts.** (a) Upload .ttf/.otf: register with the FontFace API, read glyph coverage and the embedding permission (OS/2 `fsType`) with `opentype.js` or `fontkit` (lazy-loaded), show a clear warning if embedding is restricted. (b) "Dùng font cài trên máy": Local Font Access API (`queryLocalFonts`) with a font picker; hide or explain gracefully when unsupported. (c) **Glyph warning**: before showing "ready", check every character of the current text(s) against the chosen font (bundled fonts: use `fontCoverage.generated.json`; uploaded/local fonts: check real cmap); show a red chip naming the missing characters. Missing glyphs must never silently render in a fallback font.
+4. **Editor polish.** Keyboard accessible controls, input validation for custom size (min/max, comma or dot), sensible empty-text handling (placeholder plate), respect `prefers-reduced-motion`, no layout jumps when fonts load.
+5. **First deploy** (see `docs/DEPLOY.md`): connect the repo to Cloudflare Pages (build `npm run build`, output `dist`, Node 22). Add `public/_headers` (security headers + long cache for hashed assets, no cache for `index.html`). Verify the `*.pages.dev` URL on another machine and on a network that blocks nothing; write the URL in the final report.
+
+Checkpoints:
+- [ ] `npm run typecheck`, `npm test`, `npm run build` pass; new logic has unit tests (persistence migration, size saving, glyph check, quick templates).
+- [ ] Reload the page: last style/content/saved sizes are restored; clearing localStorage never crashes the app.
+- [ ] Type `NGUYỄN THỊ HOÀNG DIỆP`, `ƯỚC`, `ĐẶNG` in every bundled font: no missing-glyph warning; upload a font without Vietnamese: warning names the missing letters.
+- [ ] Quick template chips work in 1-line mode, custom chips persist after reload.
+- [ ] Live `pages.dev` URL loads, fonts come from the same origin (no request to Google), offline use is not required yet (Phase 6).
+
+## Phase 3 — PDF and printing
+Goal: a PDF whose physical size is exact and whose look matches the preview.
+1. **Spike first (report before building everything):** with `pdf-lib` + a fontkit build, produce one A4 PDF of one plate using a bundled font with the string `NGUYỄN THỊ HOÀNG DIỆP`. Decide how to embed fonts (the fontsource packages ship woff/woff2; check whether the fontkit used by `pdf-lib` reads them, otherwise ship TTF copies under an OFL-compatible licence) and how the preview's measurement (`measure.ts`) is made identical to the PDF's text widths (prefer measuring glyph advances from the font file for both). Report the decision in Vietnamese.
+2. **Renderer.** Draw from `PlateLayout` (mm) to PDF: plate, frame, text, optional fold line, crop marks, 3 mm bleed. Modes: 1 mặt, Gập đôi (W × 2H, top rotated 180°, auto paper A5/A4/A3 portrait/landscape), 2 trang (dán). RGB only in this phase. Lazy-load the PDF code (it must not be in the first-load bundle).
+3. **"In ngay"** (Editor and Export): open a print view with `@page { size: <paper>; margin: 0 }`, scale 100%, background graphics on; show the print tips. Print only the plate sheet (use the existing `.no-print` helper).
+4. **Copies:** "Số bản" field (default 1) for the single-plate flow; PDF repeats the plate N times (N pages, or N cells if you implement tiling, but do not over-build).
+5. Export screen: wire the PDF button for the Editor plate (Import list comes in Phase 4).
+
+Checkpoints:
+- [ ] Unit test: PDF page size and plate rectangle in points match mm × 72 / 25.4 within 0.01 mm.
+- [ ] Rendering test: rasterise the PDF (e.g. with `pdfjs-dist` in a headless test) and compare against the SVG preview for the three palettes and 14 fonts; differences only from anti-aliasing.
+- [ ] Physical test (user does it, you provide the checklist): print the 24 × 12,5 plate at 100%; a ruler reads 240 ± 0.5 mm × 125 ± 0.5 mm. Fold mode on A3 aligns top and bottom halves.
+- [ ] Vietnamese text with all tone marks is correct in the PDF in Chrome, Edge, Adobe Reader and a phone viewer.
+- [ ] First-load JS size did not grow by the PDF libraries.
+
+## Phase 4 — Excel import
+1. Parse `.xlsx` (and `.csv`) in the browser (`exceljs` or `read-excel-file`; **do not use the stale `xlsx` npm package**), lazy-loaded. Handle merged cells, trailing spaces, numbers stored as text, very large sheets (cap and warn above e.g. 500 rows).
+2. Auto-detect columns by header (Cấp bậc / Họ và tên / Chức vụ, accent- and case-insensitive, common variants like "Họ tên", "Chức danh"), manual mapping selects, "first row is header" toggle, blank rows skipped, `.xlsx` template download.
+3. Replace the sample list in the store with imported people; row status uses the real layout (missing info / long name); preview per row; selection; **copies per person** column.
+4. Export the selected list as one merged PDF (1 page per plate × copies; fold mode as in Phase 3). Show progress for big lists and never freeze the UI.
+
+Checkpoints:
+- [ ] Tests with fixture workbooks: normal, shifted columns, different header names, empty rows, merged cells, 300 rows.
+- [ ] A 100-row list exports a merged PDF in a few seconds, page count = sum of copies, order = file order.
+- [ ] Bad files (not Excel, empty, password-protected) show a clear Vietnamese message.
+- [ ] Rows with missing info are unselected by default and clearly marked.
+
+## Phase 5 — Other formats and colour accuracy
+1. **ZIP of per-person PDFs** (file names like `01-Nguyen-Van-An.pdf`, ASCII-safe, no collisions), **SVG** per person in a ZIP (text as real text or outlined per option), **PNG** per person at 300/600 DPI in a ZIP (guard canvas size limits).
+2. **Workshop preset** ("Gửi xưởng hoặc nhà in"): PDF vector with text converted to outlines (path data from the font file), **CMYK** colour output, bleed/crop options. Document how RGB is mapped to CMYK.
+3. **Colour test page + calibration:** printable page with the locked red, yellow and frame lines; an admin screen (not linked from the normal flow, e.g. a "Chỉnh màu chuẩn" link in the test page area) where one person adjusts the two locked colours per palette and saves them on this machine, with a "Khôi phục màu mặc định" button. Normal users cannot edit palette colours.
+4. Export screen fully wired (purpose presets set defaults as already designed).
+
+Checkpoints:
+- [ ] Each format opens correctly in the target software: PDF (Adobe Reader), SVG (Inkscape and Corel if available), PNG pixel size = mm × DPI / 25.4.
+- [ ] Outlined-text PDF contains no font resources; text is visually identical to the embedded-font PDF.
+- [ ] CMYK PDF reports DeviceCMYK colours; values documented.
+- [ ] Calibrated colours persist after reload and apply to preview and all exports; reset works.
+
+## Phase 6 — Hardening and release
+1. Offline/PWA (`vite-plugin-pwa`): cache app shell and fonts; update prompt; installable; works with no network after first load. Keep it from breaking updates (versioned cache, `skipWaiting` strategy decided and documented).
+2. Tests: Playwright end-to-end for the core flows (create plate → PDF; import Excel → merged PDF; font upload; persistence), run in CI-friendly headless mode. Add a minimal GitHub Actions workflow only if the user asks.
+3. Performance: lazy-load heavy code, check first-load size, long-list rendering (virtualise or paginate the import table above ~200 rows).
+4. Accessibility pass (keyboard, focus order, contrast, labels) and error boundaries with a friendly Vietnamese message.
+5. One-page Vietnamese user guide (`docs/HUONG-DAN.md`): how to make a plate, import Excel, print at 100%, what to do when the colour looks off. Short, screenshot-based, for non-IT staff.
+6. Final deploy and custom-domain instructions in `docs/DEPLOY.md` (add domain in Cloudflare Pages; DNS notes; redirect `*.pages.dev` to the custom domain).
+
+Checkpoints:
+- [ ] Airplane-mode test: after one online visit the app opens, edits and exports offline.
+- [ ] E2E suite green; no console errors in normal flows.
+- [ ] Lighthouse (desktop): performance ≥ 90, accessibility ≥ 95.
+- [ ] A person who has never seen the app can make and print a plate using only `HUONG-DAN.md`.
+
+## Open questions to ask the user when relevant (do not guess)
+- Real size of the small plate and the unit's full list of standard sizes (Phase 2, when saving sizes).
+- File formats the bronze workshop accepts (before Phase 5).
+- Which printers the unit uses (A3 availability) and whether `--kiosk-printing` is acceptable (Phase 3).
+- Whether the `*.pages.dev` URL is reachable from the unit network (Phase 2 deploy).

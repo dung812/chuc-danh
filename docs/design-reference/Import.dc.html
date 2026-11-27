@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nhập danh sách từ Excel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Anton&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1F1D1A;background:#F4F3EF}
+a{color:inherit;text-decoration:none}
+input,select,button{font:inherit;color:inherit}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #1F1D1A;outline-offset:2px}
+</style>
+</helmet>
+<div style="width:100%;min-height:900px;display:flex;flex-direction:column;background:#F4F3EF">
+
+<header style="height:56px;box-sizing:border-box;background:#fff;border-bottom:1px solid #E4E1DA;display:flex;align-items:center;gap:32px;padding:0 24px;flex-wrap:wrap">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div aria-hidden="true" style="width:26px;height:20px;box-sizing:border-box;background:#E10F1A;border:2px solid #FFE500;border-radius:3px"></div>
+    <span style="font-weight:700;font-size:15px;letter-spacing:-0.01em">In bảng chức danh</span>
+  </div>
+  <nav aria-label="Chức năng" style="display:flex;gap:4px;height:56px">
+    <a href="Main.dc.html" style="display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:500;color:#6B665E;border-bottom:2px solid transparent;box-sizing:border-box">Từng bảng</a>
+    <span aria-current="page" style="display:flex;align-items:center;padding:0 14px;font-size:14px;font-weight:600;border-bottom:2px solid #B83227;box-sizing:border-box">Nhập từ Excel</span>
+  </nav>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;color:#6B665E">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6B665E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+    Dữ liệu chỉ xử lý trên máy bạn, không tải lên server
+  </div>
+</header>
+
+<div style="display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;padding:20px 24px 4px">
+  <div>
+    <h1 style="margin:0;font-size:24px;font-weight:700;letter-spacing:-0.02em">Nhập từ Excel</h1>
+    <p style="margin:4px 0 0;font-size:14px;color:#4A463F">Mỗi dòng trong file là 1 bảng chức danh. Kiểu in (loại biển, bảng màu, font, kích thước) dùng chung cho cả danh sách.</p>
+  </div>
+  <ol style="list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:12px;font-size:13px">
+    <li style="display:flex;align-items:center;gap:8px;color:#1B5E34;font-weight:600"><span style="width:24px;height:24px;border-radius:50%;background:#1B5E34;display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>Chọn file</li>
+    <li aria-hidden="true" style="width:28px;border-top:2px solid #1B5E34"></li>
+    <li style="display:flex;align-items:center;gap:8px;color:#1B5E34;font-weight:600"><span style="width:24px;height:24px;border-radius:50%;background:#1B5E34;display:inline-flex;align-items:center;justify-content:center"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"></path></svg></span>Ghép cột</li>
+    <li aria-hidden="true" style="width:28px;border-top:2px solid #1F1D1A"></li>
+    <li aria-current="step" style="display:flex;align-items:center;gap:8px;font-weight:700"><span style="width:24px;height:24px;border-radius:50%;background:#1F1D1A;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px">3</span>Kiểm tra &amp; xuất</li>
+  </ol>
+</div>
+
+<div style="flex:1;display:flex;flex-wrap:wrap;align-items:flex-start;gap:20px;padding:16px 24px 24px">
+
+  <section aria-label="File và ghép cột" style="flex:0 0 280px;box-sizing:border-box;background:#fff;border:1px solid #E4E1DA;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:18px">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">File đã chọn</h2>
+      <div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #CFCBC2;border-radius:8px;background:#FAF9F6">
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1B5E34" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path><path d="M14 3v6h6M9 13l6 6M15 13l-6 6"></path></svg>
+        <div style="min-width:0">
+          <div style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">danh-sach-trung-doi.xlsx</div>
+          <div style="font-size:12px;color:#6B665E">Sheet1 · 10 dòng dữ liệu</div>
+        </div>
+      </div>
+      <a href="Import.dc.html" style="font-size:13px;font-weight:600;color:#B83227;text-decoration:underline">Đổi file khác</a>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">Ghép cột</h2>
+      <p style="margin:0;font-size:12px;line-height:1.5;color:#6B665E">App tự nhận cột theo tiêu đề. Chỉ cần sửa nếu nhận sai.</p>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="c1" style="font-size:13px;font-weight:500;color:#3A3732">Cấp bậc</label>
+        <select id="c1" style="height:40px;border:1px solid #CFCBC2;border-radius:8px;padding:0 10px;font-size:14px;background:#fff"><option>Cột B · Cấp bậc</option></select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="c2" style="font-size:13px;font-weight:500;color:#3A3732">Họ và tên</label>
+        <select id="c2" style="height:40px;border:1px solid #CFCBC2;border-radius:8px;padding:0 10px;font-size:14px;background:#fff"><option>Cột C · Họ và tên</option></select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label for="c3" style="font-size:13px;font-weight:500;color:#3A3732">Chức vụ</label>
+        <select id="c3" style="height:40px;border:1px solid #CFCBC2;border-radius:8px;padding:0 10px;font-size:14px;background:#fff"><option>Cột D · Chức vụ</option></select>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#3A3732"><input type="checkbox" checked="{{yes}}" onChange="{{noop}}" style="width:16px;height:16px;margin:0"> Dòng đầu là tiêu đề cột</label>
+    </div>
+
+    <div style="padding:12px;border-radius:8px;background:#F4F3EF;font-size:12px;line-height:1.55;color:#4A463F">
+      Chưa có file? <a href="Import.dc.html" style="font-weight:600;color:#B83227;text-decoration:underline">Tải file Excel mẫu (.xlsx)</a> với 3 cột: Cấp bậc, Họ và tên, Chức vụ. Dòng trống tự bỏ qua.
+    </div>
+  </section>
+
+  <section aria-label="Danh sách người" style="flex:999 1 520px;min-width:0;box-sizing:border-box;background:#fff;border:1px solid #E4E1DA;border-radius:12px;overflow:hidden">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;border-bottom:1px solid #E4E1DA">
+      <h2 style="margin:0;font-size:16px;font-weight:700">10 người</h2>
+      <span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:#E3F2E8;color:#1B5E34">8 sẵn sàng</span>
+      <span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:#FCEFD0;color:#6B4300">1 tên dài</span>
+      <span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:#FBE3DF;color:#8A1C12">1 thiếu thông tin</span>
+      <span style="margin-left:auto;font-size:13px;color:#6B665E">Bấm vào một dòng để xem trước bên phải</span>
+    </div>
+    <div style="display:grid;grid-template-columns:28px 36px 92px minmax(0,1.4fr) minmax(0,1.2fr) 176px;gap:8px;align-items:center;padding:10px 20px;background:#FAF9F6;border-bottom:1px solid #E4E1DA;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#6B665E">
+      <span></span><span>#</span><span>Cấp bậc</span><span>Họ và tên</span><span>Chức vụ</span><span>Trạng thái</span>
+    </div>
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+      <div style="{{r.rowStyle}}">
+        <input type="checkbox" checked="{{r.checked}}" onChange="{{noop}}" aria-label="{{r.aria}}" style="width:16px;height:16px;margin:0">
+        <span style="font-size:13px;color:#6B665E">{{r.n}}</span>
+        <span style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{r.rank}}</span>
+        <span style="font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{r.name}}</span>
+        <span style="{{r.roleStyle}}">{{r.role}}</span>
+        <span style="{{r.chipStyle}}">{{r.status}}</span>
+      </div>
+    </sc-for>
+    <div style="padding:12px 20px;font-size:12px;color:#6B665E;background:#FAF9F6">Dòng có tên hoặc chức vụ quá dài vẫn được in: app tự co chữ cho vừa khung, nếu quá dài thì xuống 2 dòng. Dòng thiếu thông tin mặc định không chọn.</div>
+  </section>
+
+  <aside aria-label="Xem trước" style="flex:0 0 320px;box-sizing:border-box;background:#fff;border:1px solid #E4E1DA;border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;align-items:baseline;justify-content:space-between">
+      <h2 style="margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B665E">Xem trước · dòng 3</h2>
+      <span style="font-size:12px;color:#6B665E">1 mặt</span>
+    </div>
+    <div style="background:#E9E7E1;border-radius:8px;padding:16px;display:flex;justify-content:center">
+      <div style="position:relative;width:260px;height:135px;box-sizing:border-box;background:#E10F1A;box-shadow:0 1px 2px rgba(0,0,0,.12),0 6px 16px rgba(0,0,0,.10)">
+        <div style="position:absolute;inset:6px;border:2px solid #FFE500;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:Anton,Impact,sans-serif;color:#FFE500;line-height:1.2;white-space:nowrap">
+          <div style="font-size:15px">THƯỢNG ÚY</div><div style="font-size:30px">LÊ HOÀNG DIỆU</div><div style="font-size:14px">CHÍNH TRỊ VIÊN</div>
+        </div>
+      </div>
+    </div>
+    <dl style="margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px">
+      <dt style="color:#6B665E">Loại biển</dt><dd style="margin:0;font-weight:600;text-align:right">Mica để bàn</dd>
+      <dt style="color:#6B665E">Bảng màu</dt>
+      <dd style="margin:0;display:flex;justify-content:flex-end;align-items:center;gap:8px;font-weight:600">
+        <span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;background:#FFE500;border:1px solid #CFCBC2"></span>
+        <span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;background:#E10F1A;border:1px solid #CFCBC2"></span>Chuẩn
+      </dd>
+      <dt style="color:#6B665E">Font</dt><dd style="margin:0;font-weight:600;text-align:right">Sans-serif đậm (mặc định)</dd>
+      <dt style="color:#6B665E">Kích thước</dt><dd style="margin:0;font-weight:600;text-align:right">Lớn · 24 × 12,5 cm</dd>
+      <dt style="color:#6B665E">Giấy</dt><dd style="margin:0;font-weight:600;text-align:right">A4 ngang · 9 trang</dd>
+    </dl>
+    <a href="Main.dc.html" style="display:inline-flex;align-items:center;justify-content:center;height:40px;border:1px solid #CFCBC2;border-radius:8px;font-size:14px;font-weight:600;background:#fff">Sửa kiểu in cho cả danh sách</a>
+    <a href="Export.dc.html" style="display:inline-flex;align-items:center;justify-content:center;height:44px;border-radius:8px;font-size:15px;font-weight:600;background:#B83227;color:#fff">Xuất 9 bảng đã chọn</a>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const data = [
+      ['Thiếu úy', 'Nguyễn Văn Ân', 'Phó trung đội trưởng', 'ok'],
+      ['Trung úy', 'Trần Quốc Hưng', 'Trung đội trưởng', 'ok'],
+      ['Thượng úy', 'Lê Hoàng Diệu', 'Chính trị viên', 'ok'],
+      ['Đại úy', 'Phạm Văn Minh', '', 'err'],
+      ['Trung úy', 'Đặng Thị Ngọc Huyền', 'Trung đội phó', 'ok'],
+      ['Thiếu úy', 'Nguyễn Thị Hoàng Diệp Quỳnh', 'Phó trung đội trưởng', 'warn'],
+      ['Thượng úy', 'Vũ Đình Khôi', 'Đại đội phó', 'ok'],
+      ['Trung úy', 'Bùi Thanh Tùng', 'Trung đội trưởng', 'ok'],
+      ['Đại úy', 'Hoàng Minh Quân', 'Đại đội trưởng', 'ok'],
+      ['Thiếu úy', 'Lưu Thị Mỹ Duyên', 'Tiểu đội trưởng', 'ok']
+    ];
+    const chip = {
+      ok: ['Sẵn sàng', 'background:#E3F2E8;color:#1B5E34'],
+      warn: ['Tên dài, tự co chữ', 'background:#FCEFD0;color:#6B4300'],
+      err: ['Thiếu chức vụ', 'background:#FBE3DF;color:#8A1C12']
+    };
+    return {
+      yes: true,
+      noop: () => {},
+      rows: data.map((d, i) => ({
+        n: i + 1, rank: d[0], name: d[1],
+        role: d[2] || 'Để trống',
+        checked: d[3] !== 'err',
+        aria: 'Chọn dòng ' + (i + 1),
+        status: chip[d[3]][0],
+        rowStyle: `display:grid;grid-template-columns:28px 36px 92px minmax(0,1.4fr) minmax(0,1.2fr) 176px;gap:8px;align-items:center;height:44px;padding:0 20px;border-bottom:1px solid #EFEDE8;box-sizing:border-box;${i === 2 ? 'background:#FBEDEA;' : ''}`,
+        roleStyle: `font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${d[2] ? '' : 'color:#8A1C12;font-style:italic'}`,
+        chipStyle: `justify-self:start;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;white-space:nowrap;${chip[d[3]][1]}`
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>
