@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { PDFArray, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
+import { Duplex, PDFArray, PDFDocument, PDFName, PDFRawStream, decodePDFRawStream } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { defaultStyle } from '../defaults';
 import coverage from '../fontCoverage.generated.json';
 import { glyphSetFromRanges } from '../glyphs';
 import { FONTS, type FontDef } from '../fonts';
 import { computeLayout } from '../layout';
-import { computeSheet, sheetMargin, type SheetOptions } from '../sheet';
+import { computeSheet, copySheets, duplexEdge, sheetMargin, type SheetOptions } from '../sheet';
 import type { PlateContent, PlateStyle } from '../types';
 import { PT_PER_MM, renderPdf, type FontBytesProvider, type PdfJob } from './render';
 
@@ -27,6 +27,9 @@ const job = (over: Partial<PdfJob> & { style?: Partial<PlateStyle>; copies?: num
   mode: over.mode ?? 'single',
   options: over.options ?? none,
 });
+
+/** Content stream text without the per-page font resource names (pdf-lib makes them unique per page). */
+const norm = (t: string) => t.replace(/\/[\w-]+-\d+ (?=[\d.]+ Tf)/g, '/F ');
 
 /** Rectangles (x y w h re) of the first page's content stream, in points. */
 async function rects(bytes: Uint8Array, pageIndex = 0) {
@@ -92,6 +95,32 @@ describe('sheet geometry', () => {
     expect(computeSheet(280, 100, 'single', { ...none, crop: true }).paper.short).toBe('A3 ngang');
     expect(sheetMargin('single', none)).toBe(0);
   });
+  it('"2 mặt": front and back of one sheet, the plate exactly in the middle of the page on both', () => {
+    for (const o of [none, { ...none, crop: true, bleed: true }]) {
+      const [front, back] = copySheets(240, 125, 'duplex', o);
+      expect(copySheets(240, 125, 'duplex', o)).toHaveLength(2);
+      // centred: whichever edge the printer flips on, the back plate lands on the front plate
+      expect(front.trim.x + front.trim.w / 2).toBeCloseTo(front.pageW / 2, 9);
+      expect(front.trim.y + front.trim.h / 2).toBeCloseTo(front.pageH / 2, 9);
+      expect(back.trim).toEqual(front.trim);
+      expect(back.bleed).toEqual(front.bleed);
+      expect(back.cropMarks).toEqual(front.cropMarks);
+      expect(back.cells[0].rotate).toBe(false);
+    }
+    // a back turned by 180° is the same cell drawn rotated around its middle
+    const [, turned] = copySheets(240, 125, 'duplex', { ...none, flipBack: true });
+    expect(turned.cells).toEqual([{ ...computeSheet(240, 125, 'duplex', none).cells[0], rotate: true }]);
+    expect(copySheets(240, 125, 'double', { ...none, flipBack: true }).map((s) => s.cells[0].rotate)).toEqual([false, false]);
+    expect(copySheets(240, 125, 'single', none)).toHaveLength(1);
+    // same paper as 1 mặt
+    expect(computeSheet(240, 125, 'duplex', none).paper.short).toBe('A4 ngang');
+  });
+  it('"2 mặt": landscape paper flips on the short edge, portrait on the long edge, a turned back on the other', () => {
+    expect(duplexEdge({ w: 297, h: 210 }, false)).toBe('short');
+    expect(duplexEdge({ w: 210, h: 297 }, false)).toBe('long');
+    expect(duplexEdge({ w: 297, h: 210 }, true)).toBe('long');
+    expect(duplexEdge({ w: 210, h: 297 }, true)).toBe('short');
+  });
 });
 
 describe('PDF output', () => {
@@ -143,6 +172,45 @@ describe('PDF output', () => {
     const cmyk = (await rects(await renderPdf({ ...job({ style }), color: 'cmyk' }, files))).text;
     expect(cmyk).toMatch(/ k\n/);
     expect(cmyk).not.toMatch(/ rg\n/);
+  });
+  it('"2 mặt": 2 pages per copy (front, back), in list order, and asks the viewer for duplex printing', async () => {
+    const two = { ...job({ copies: 2 }), mode: 'duplex' as const };
+    const bytes = await renderPdf(two, files);
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    expect(doc.getPageCount()).toBe(4);
+    expect(doc.catalog.getViewerPreferences()?.getDuplex()).toBe(Duplex.DuplexFlipShortEdge); // A4 landscape
+    // back = front, drawing for drawing (pdf-lib names the font resource of each page differently)
+    const [p0, p1] = [norm((await rects(bytes, 0)).text), norm((await rects(bytes, 1)).text)];
+    expect(p1).toBe(p0);
+    // a list: person 1 front, person 1 back, person 2 front, person 2 back
+    const list = { ...job(), mode: 'duplex' as const, items: [job({ c: { name: 'Lê An' } }).items[0], job({ c: { name: 'Hà Bình' } }).items[0]] };
+    const listBytes = await renderPdf(list, files);
+    const words = async (page: number) => (await textOf(listBytes, page)).replace(/\|/g, '');
+    expect(await words(1)).toContain('LÊ AN');
+    expect(await words(2)).toContain('LÊ AN');
+    expect(await words(3)).toContain('HÀ BÌNH');
+    expect(await words(4)).toContain('HÀ BÌNH');
+    // other modes carry no duplex request
+    const single = await PDFDocument.load(await renderPdf(job(), files), { updateMetadata: false });
+    expect(single.catalog.getViewerPreferences()?.getDuplex()).toBeUndefined();
+  });
+  it('"2 mặt" with the back turned: page 2 draws the text rotated, same rectangles, other flip edge', async () => {
+    const turned = { ...job(), mode: 'duplex' as const, options: { ...none, flipBack: true } };
+    const bytes = await renderPdf(turned, files);
+    const [front, back] = [await rects(bytes, 0), await rects(bytes, 1)];
+    expect(back.rects).toEqual(front.rects);
+    // every letter is turned by 180° around the middle of the page: (x, y) -> (pageW - x, pageH - y)
+    const tm = (t: string) => [...t.matchAll(/^(\S+) \S+ \S+ (\S+) (\S+) (\S+) Tm$/gm)].map((m) => m.slice(1).map(Number));
+    const [f, b] = [tm(front.text), tm(back.text)];
+    expect(f.length).toBeGreaterThan(5);
+    expect(b).toHaveLength(f.length);
+    f.forEach(([a, d], i) => expect([a, d, b[i][0], b[i][1]]).toEqual([1, 1, -1, -1]));
+    f.forEach(([, , x, y], i) => {
+      expect(b[i][2]).toBeCloseTo(front.size.width - x, 6);
+      expect(b[i][3]).toBeCloseTo(front.size.height - y, 6);
+    });
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    expect(doc.catalog.getViewerPreferences()?.getDuplex()).toBe(Duplex.DuplexFlipLongEdge);
   });
   it('sets title and producer without personal data', async () => {
     const doc = await PDFDocument.load(await renderPdf({ ...job(), title: 'Hội nghị' }, files), { updateMetadata: false });

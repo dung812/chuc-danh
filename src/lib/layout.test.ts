@@ -8,7 +8,7 @@ import { choosePaper, plateSizeMm } from './size';
 import type { PlateStyle } from './types';
 
 const base: PlateStyle = {
-  type: 'mica', lines: 3, mode: 'single', fontId: 'sans', paletteId: 'std', presetId: 'L',
+  type: 'mica', lines: 3, mode: 'single', flipBack: false, fontId: 'sans', paletteId: 'std', presetId: 'L',
   customW: '24', customH: '12,5', upper: true, autofit: true,
   textColor: '#D6AE3A', frameColor: '#D6AE3A', bgColor: '#7A1417', frameLinked: true,
 };

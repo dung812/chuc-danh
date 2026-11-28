@@ -32,6 +32,13 @@ Việc này chỉ làm được trên máy in thật. Mất khoảng 15 phút. C
 1. Chọn **2 trang (dán)**, số bản 1. Xuất PDF: có 2 trang giống nhau.
 2. In 2 mặt giấy, dán lưng vào nhau. Hai mặt phải khớp.
 
+## Phép thử 5b: 2 mặt (máy in hai mặt)
+1. Chọn **2 mặt**, số bản 1. Kiểm tra: phía trên biển ghi kiểu lật ("Lật theo cạnh ngắn" với giấy A4 ngang); trong Xuất file, **Dấu cắt** và **Tràn lề 3 mm** đã bật.
+2. In (từ PDF và từ "In ngay") với **In hai mặt** và kiểu lật đó, tỉ lệ 100%.
+3. Mặt sau phải đọc xuôi khi xoay biển sang trái/phải. Nếu lộn ngược: bật **Mặt sau bị ngược: xoay mặt sau 180°**, in lại; ghi lại máy này cần bật hay không.
+4. Soi tờ giấy lên đèn, đo độ lệch giữa khung mặt trước và mặt sau theo chiều ngang và dọc (mm): ______ / ______. Dưới 3 mm thì tràn lề 3 mm che được viền trắng.
+5. Cắt theo dấu cắt: hai mặt có lộ viền trắng ở cạnh nào không? Màu có thấm sang mặt kia không (ghi loại giấy)?
+
 ## Ghi nhận cho người làm app
 - Máy in (hãng, model), loại giấy, trình duyệt dùng: ______________
 - Có chỗ nào sai kích thước, sai màu, mất dấu, lệch khi gập? Chụp ảnh gửi lại.

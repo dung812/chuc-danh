@@ -34,11 +34,13 @@ describe('pages and modes', () => {
   it('counts pages: copies x pages per copy', () => {
     expect(totalPages([{ copies: 3 }], 'single')).toBe(3);
     expect(totalPages([{ copies: 3 }], 'double')).toBe(6);
+    expect(totalPages([{ copies: 3 }, { copies: 1 }], 'duplex')).toBe(8);
     expect(totalPages([{ copies: 2 }, { copies: 1 }], 'fold')).toBe(3);
   });
   it('bronze is always single', () => {
     expect(effectiveMode({ type: 'bronze', mode: 'fold' })).toBe('single');
     expect(effectiveMode({ type: 'mica', mode: 'fold' })).toBe('fold');
+    expect(effectiveMode({ type: 'bronze', mode: 'duplex' })).toBe('single');
   });
 });
 

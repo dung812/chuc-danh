@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { computeSheet, pagesPerCopy, type Seg } from '../lib/sheet';
+import { copySheets, type Seg, type Sheet } from '../lib/sheet';
 import { useStore, type PrintJob } from '../store';
 import { PlateGroup } from './PlatePreview';
 
@@ -11,10 +11,8 @@ function Line({ s, color, width, dash }: { s: Seg; color: string; width: number;
 }
 
 /** One printed page, drawn from the same Sheet geometry the PDF uses. SVG sized in mm, so 100% print scale is true size. */
-function PageSvg({ job, index }: { job: PrintJob; index: number }) {
-  const item = job.items[index];
-  const { layout } = item;
-  const sheet = computeSheet(layout.w, layout.h, job.mode, job.options);
+function PageSvg({ job, index, sheet }: { job: PrintJob; index: number; sheet: Sheet }) {
+  const { layout } = job.items[index];
   return (
     <svg width={`${sheet.pageW}mm`} height={`${sheet.pageH}mm`} viewBox={`0 0 ${sheet.pageW} ${sheet.pageH}`} className="block">
       {sheet.bleed && <rect x={sheet.bleed.x} y={sheet.bleed.y} width={sheet.bleed.w} height={sheet.bleed.h} fill={layout.bg} />}
@@ -70,17 +68,19 @@ export function PrintRoot() {
   }, [job, clear]);
 
   if (!job || !job.items.length) return null;
-  const first = computeSheet(job.items[0].layout.w, job.items[0].layout.h, job.mode, job.options);
-  const pages: number[] = [];
+  // same pages, in the same order, as the PDF (front and back for "2 mặt")
+  const pages: { item: number; sheet: Sheet }[] = [];
   job.items.forEach((it, i) => {
-    for (let c = 0; c < it.copies * pagesPerCopy(job.mode); c++) pages.push(i);
+    const sheets = copySheets(it.layout.w, it.layout.h, job.mode, job.options);
+    for (let c = 0; c < it.copies; c++) for (const sheet of sheets) pages.push({ item: i, sheet });
   });
+  const first = pages[0].sheet;
   return (
     <div className="print-root" aria-hidden="true">
       <style>{`@page { size: ${first.pageW}mm ${first.pageH}mm; margin: 0 }`}</style>
-      {pages.map((itemIndex, p) => (
+      {pages.map((pg, p) => (
         <div key={p} className="print-page" style={{ width: `${first.pageW}mm`, height: `${first.pageH}mm` }}>
-          <PageSvg job={job} index={itemIndex} />
+          <PageSvg job={job} index={pg.item} sheet={pg.sheet} />
         </div>
       ))}
     </div>

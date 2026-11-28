@@ -4,7 +4,7 @@ import { Check, cx, Pill, SectionTitle } from '../components/ui';
 import { columnLabel, columnsWithData, type Field } from '../lib/excel/parse';
 import { makeTemplate } from '../lib/excel/read';
 import { currentSheet } from '../lib/excel/state';
-import { effectiveMode, saveBlob } from '../lib/export';
+import { effectiveMode, MODE_NAMES, saveBlob } from '../lib/export';
 import { getFont } from '../lib/fonts';
 import { computeLayout, missingField } from '../lib/layout';
 import { MAX_COPIES } from '../lib/limits';
@@ -86,7 +86,7 @@ export function ImportScreen() {
   const paper = sheetPaper(w, h, mode, exportOptions);
   const pal = paletteOf(style);
   const sizeLabel = style.presetId === 'custom' ? `${cmText(w)} × ${cmText(h)} cm` : PRESETS.find((x) => x.id === style.presetId)!.label.replace(' *', '');
-  const modeName = mode === 'fold' ? 'Gập đôi' : mode === 'double' ? '2 trang (dán)' : '1 mặt';
+  const modeName = MODE_NAMES[mode];
   const pages = selected.reduce((n, p) => n + p.copies * pagesPerCopy(mode), 0);
   const copiesTotal = selected.reduce((n, p) => n + p.copies, 0);
 

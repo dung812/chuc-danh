@@ -1,5 +1,6 @@
 export type PlateType = 'mica' | 'bronze';
-export type PrintMode = 'single' | 'fold' | 'double';
+/** 1 mặt, Gập đôi, 2 trang (dán): two sheets glued back to back, 2 mặt (duplex): one sheet printed on both sides. */
+export type PrintMode = 'single' | 'fold' | 'double' | 'duplex';
 export type PaletteId = 'std' | 'blue' | 'green';
 /** A Mica plate uses one of the locked palettes or the free colours ('custom', same fields as the bronze plate). */
 export type PaletteChoice = PaletteId | 'custom';
@@ -10,6 +11,8 @@ export interface PlateStyle {
   type: PlateType;
   lines: 1 | 3;
   mode: PrintMode;
+  /** "2 mặt": draw the back page turned by 180°, for printers that flip the sheet the other way */
+  flipBack: boolean;
   fontId: string;
   paletteId: PaletteChoice; // mica only
   presetId: PresetId;

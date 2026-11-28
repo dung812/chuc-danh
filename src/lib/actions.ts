@@ -6,8 +6,9 @@ import type { SheetOptions } from './sheet';
 /** What the Editor and Export screens do when a button is pressed (they share it, so both behave the same). */
 
 const sheetOptions = (): SheetOptions => {
-  const { foldLine, crop, bleed } = useStore.getState().export;
-  return { foldLine, crop, bleed };
+  const s = useStore.getState();
+  const { foldLine, crop, bleed } = s.export;
+  return { foldLine, crop, bleed, flipBack: s.style.flipBack };
 };
 
 /** The plates behind the current screen: the plate being edited, or the selected rows of the Excel list. */

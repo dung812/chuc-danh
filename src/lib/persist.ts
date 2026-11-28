@@ -12,7 +12,7 @@ import type { PlateContent, PlateStyle } from './types';
  */
 export const STORAGE_KEY = 'chuc-danh:v1';
 /** Bump when the shape changes and extend `migrate`. */
-export const STORAGE_VERSION = 3; // 2: added paletteOverrides; 3: paletteId may be 'custom' (free colours on a Mica plate)
+export const STORAGE_VERSION = 4; // 2: added paletteOverrides; 3: paletteId may be 'custom' (free colours on a Mica plate); 4: mode 'duplex' + style.flipBack
 
 export interface PersistedState {
   style: PlateStyle;
@@ -42,7 +42,8 @@ export function sanitizeStyle(raw: unknown): PlateStyle {
   return {
     type: oneOf(r.type, ['mica', 'bronze'], d.type),
     lines: oneOf(r.lines, [1, 3], d.lines),
-    mode: oneOf(r.mode, ['single', 'fold', 'double'], d.mode),
+    mode: oneOf(r.mode, ['single', 'fold', 'double', 'duplex'], d.mode),
+    flipBack: bool(r.flipBack, d.flipBack),
     // an unknown font id is kept here and resolved after the uploaded fonts are loaded (getFont falls back to the default)
     fontId: typeof r.fontId === 'string' && r.fontId.length <= 60 ? r.fontId : d.fontId,
     paletteId: oneOf(r.paletteId, ['std', 'blue', 'green', 'custom'], d.paletteId),
@@ -113,7 +114,7 @@ export function sanitize(raw: unknown): PersistedState {
   };
 }
 
-/** Upgrades data saved by an older version. 1 -> 2 only adds the (empty) paletteOverrides, 2 -> 3 only allows a new paletteId value: `sanitize` handles both. */
+/** Upgrades data saved by an older version. 1 -> 2 only adds the (empty) paletteOverrides, 2 -> 3 only allows a new paletteId value, 3 -> 4 a new mode and flipBack (default false): `sanitize` handles all of them. */
 export function migrate(persisted: unknown, _fromVersion: number): PersistedState {
   return sanitize(persisted);
 }

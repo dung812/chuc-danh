@@ -17,6 +17,8 @@ test.describe('accessibility (axe)', () => {
     await page.getByRole('button', { name: /Tự chọn màu nền/ }).click();
     await scan(page, 'editor, Mica with free colours');
     await page.getByRole('button', { name: /Chuẩn · đỏ, vàng/ }).click();
+    await page.getByRole('button', { name: '2 mặt', exact: true }).click();
+    await scan(page, 'editor, 2 mặt');
     await page.getByRole('button', { name: '1 dòng' }).click();
     await page.getByRole('button', { name: 'Sửa danh sách' }).click();
     await scan(page, 'editor, 1 line, templates being edited');

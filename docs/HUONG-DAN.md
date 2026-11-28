@@ -73,15 +73,23 @@ Muốn thêm hoặc bớt: bấm **Sửa danh sách**, gõ tên mẫu mới rồ
 
 ### 4 · Màu sắc
 - **Mica:** chọn 1 trong 3 bảng màu: **Chuẩn** (nền đỏ, chữ và khung vàng), **Hội nghị xanh dương** (nền xanh, chữ trắng), **Hội nghị xanh lá** (nền xanh quân phục, chữ vàng). Ở 3 bảng màu này khung luôn cùng màu chữ.
-- **Mica, mục Tuỳ chỉnh:** bấm **Tuỳ chỉnh** (dưới 3 bảng màu), rồi chọn **Màu chữ**, **Màu nền** và (bỏ chọn "Khung cùng màu chữ") **Màu khung** như biển đồng. Biển Mica tuỳ chỉnh vẫn có đủ chế độ **1 mặt, Gập đôi, 2 trang (dán)**. Nếu màu chữ và màu nền quá gần nhau, app báo "khó đọc". Màu in thật có thể lệch so với màn hình: nên in thử 1 tờ.
+- **Mica, mục Tuỳ chỉnh:** bấm **Tuỳ chỉnh** (dưới 3 bảng màu), rồi chọn **Màu chữ**, **Màu nền** và (bỏ chọn "Khung cùng màu chữ") **Màu khung** như biển đồng. Biển Mica tuỳ chỉnh vẫn có đủ chế độ **1 mặt, 2 mặt, Gập đôi, 2 trang (dán)**. Nếu màu chữ và màu nền quá gần nhau, app báo "khó đọc". Màu in thật có thể lệch so với màn hình: nên in thử 1 tờ.
 - **Đồng đế gỗ:** chọn **Màu chữ**, **Màu nền**, và (bỏ chọn "Khung cùng màu chữ") **Màu khung** từ các ô màu có sẵn hoặc ô chọn màu bất kỳ. Màu trên màn hình chỉ là mô phỏng, màu thật do xưởng sơn và ăn mòn.
 
 ### Chế độ in (phía trên biển, chỉ cho Mica)
 | Chế độ | Dùng khi |
 |---|---|
 | **1 mặt** | Mỗi biển một ô. Cắt rồi lồng vào đế mica. |
+| **2 mặt** | Máy in **in được 2 mặt**: một tờ giấy, mặt trước và mặt sau **trùng khít nhau**, chỉ cần cắt phần giấy thừa xung quanh. Xem cách in bên dưới. |
 | **Gập đôi** | Biển đứng tự đứng được: một tờ giấy có hai nửa, **nửa trên chữ lộn ngược**, gập ở vạch giữa. Biển 24 × 12,5 cần giấy **A3**. |
-| **2 trang (dán)** | Máy in chỉ có A4: xuất 2 trang giống nhau, in rồi **dán lưng vào nhau**. |
+| **2 trang (dán)** | Máy in không in được 2 mặt: xuất 2 trang giống nhau, in rồi **dán lưng vào nhau**. |
+
+**In chế độ 2 mặt:**
+1. Chọn **2 mặt**. App tự bật **Dấu cắt** và **Tràn lề 3 mm** (nền màu tràn ra ngoài đường cắt, nên hai mặt có lệch 1–2 mm cũng không lộ viền trắng).
+2. Trong hộp thoại in: bật **In hai mặt** (Two-sided / Print on both sides) và chọn đúng kiểu lật mà app ghi ở phía trên biển, thường là **Lật theo cạnh ngắn** (Flip on short edge) với giấy A4 ngang. Để tỉ lệ 100%.
+3. **In thử 1 tờ**, soi lên đèn: hai biển phải chồng lên nhau. Nếu mặt sau bị **lộn ngược**, bật **Mặt sau bị ngược: xoay mặt sau 180°** (cạnh nút chế độ in, hoặc trong Xuất file) rồi in lại. App nhớ lựa chọn này trên máy.
+4. Cắt theo 4 dấu cắt ở góc.
+5. Dùng giấy dày (từ 120 g/m²) để màu nền không thấm sang mặt kia.
 
 ![Gập đôi](huong-dan/03-gap-doi.png)
 
@@ -239,7 +247,9 @@ Muốn xoá hết những gì app đã nhớ: trong Chrome/Edge vào **Cài đ�
 | **Màu in lệch** so với mẫu | Xem mục 7: trang test màu và chỉnh màu chuẩn. |
 | Muốn dùng **Times New Roman, Arial** thật | Bấm **+ Dùng font cài trên máy** (chỉ Chrome, Edge, địa chỉ https), hoặc **+ Tải font**. |
 | **Biển gập đôi không khớp** hai nửa | In ở 100% trên đúng khổ A3, bật **Vạch gập ở giữa** và **Dấu cắt** để gập theo vạch. |
-| Máy chỉ có A4 mà biển 24 × 12,5 cần A3 | Dùng chế độ **2 trang (dán)**. |
+| Máy chỉ có A4 mà biển 24 × 12,5 cần A3 | Dùng chế độ **2 mặt** (máy in được 2 mặt) hoặc **2 trang (dán)**. |
+| In **2 mặt** mà mặt sau bị lộn ngược | Bật **Mặt sau bị ngược: xoay mặt sau 180°**, hoặc đổi kiểu lật (cạnh ngắn / cạnh dài) trong hộp thoại in. |
+| In **2 mặt** mà hai mặt lệch nhau | Bật **Tràn lề 3 mm** và **Dấu cắt**, cắt theo dấu. Máy in nào cũng lệch một chút (thường dưới 2 mm). |
 | Chọn file Excel mà báo lỗi | Đọc câu báo lỗi: thường do file .xls cũ, có mật khẩu hoặc không phải Excel. Mở bằng Excel, **Lưu thành .xlsx** rồi chọn lại. |
 | Danh sách Excel **biến mất** sau khi tải lại trang | Đúng thiết kế (để không lưu tên người). Chọn lại file. |
 | Nút **Xuất N bảng** mờ, bấm không được | Chưa chọn dòng nào, hoặc chưa chọn cột **Họ và tên**. |
@@ -256,7 +266,7 @@ Muốn xoá hết những gì app đã nhớ: trong Chrome/Edge vào **Cài đ�
 | **Nội dung** | 3 dòng hoặc 1 dòng; tự IN HOA đúng dấu tiếng Việt; tự co chữ vừa khung; chức vụ dài tự xuống 2 dòng; mẫu nhanh có thể sửa. |
 | **Font** | 14 font có sẵn đủ dấu tiếng Việt; tải font .ttf/.otf; dùng font cài trên máy; cảnh báo thiếu chữ, thiếu dấu, font cấm nhúng. |
 | **Kích thước** | Lớn 24 × 12,5 cm; Nhỏ 15 × 9 cm (ước lượng); tuỳ chỉnh theo cm; lưu và đặt tên kích thước. |
-| **Chế độ in** | 1 mặt; Gập đôi (một tờ, nửa trên lộn ngược); 2 trang (dán). Tự chọn giấy A5/A4/A3. |
+| **Chế độ in** | 1 mặt; 2 mặt (một tờ in hai mặt, hai mặt trùng khít); Gập đôi (một tờ, nửa trên lộn ngược); 2 trang (dán). Tự chọn giấy A5/A4/A3. |
 | **In** | In ngay (khổ giấy và lề đã đặt sẵn, đúng tỉ lệ); Số bản 1 đến 200. |
 | **Excel** | Đọc .xlsx và .csv; tự nhận cột và dòng tiêu đề; file mẫu; số bản từng người; trạng thái từng dòng; xem trước; tối đa 500 người. |
 | **Xuất file** | PDF gộp; ZIP mỗi người một PDF; SVG; PNG 300/600 DPI; RGB hoặc CMYK; chữ thành đường nét; vạch gập, dấu cắt, tràn lề 3 mm. |

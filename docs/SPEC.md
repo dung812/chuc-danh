@@ -65,8 +65,9 @@ stop and report it (in Vietnamese) instead of silently deviating.
 
 ## 7. Print modes (Mica)
 - **1 mặt** (default): one plate per cell.
+- **2 mặt** (duplex): one sheet printed on both sides; 2 pages per copy (front, back), the plate centred on both so the sides coincide whichever edge the printer flips on, then only the margin is cut. Choosing it switches on crop marks and 3 mm bleed (printers shift the back by 1–2 mm). The screen names the flip edge (landscape paper: short edge, portrait: long edge); an option turns the back page by 180° for printers that flip the other way (remembered per machine). The PDF asks the viewer for duplex printing (/ViewerPreferences /Duplex). *(Added after user feedback, 2026-11: cutting and gluing two separate sheets rarely lines up.)*
 - **Gập đôi** (tent card): one sheet of W × 2H, top plate rotated 180°, fold line in the middle. Paper auto-chosen (A5/A4/A3, portrait/landscape); 24 × 12,5 needs A3.
-- **2 trang (dán)**: two identical pages, glued back to back (for printers without A3).
+- **2 trang (dán)**: two identical pages, glued back to back (for printers without A3 or without duplex).
 - Bronze plates are always single.
 
 ## 8. Excel import

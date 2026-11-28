@@ -5,6 +5,7 @@ export const defaultStyle: PlateStyle = {
   type: 'mica',
   lines: 3,
   mode: 'single',
+  flipBack: false,
   fontId: DEFAULT_FONT_ID,
   paletteId: 'std',
   presetId: 'L',

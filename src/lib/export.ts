@@ -8,6 +8,9 @@ import type { Person, PlateContent, PlateStyle, PrintMode } from './types';
  * (pdf-lib, fontkit) is loaded only when a file is really made.
  */
 
+/** Names of the print modes on screen (toolbar, summaries). */
+export const MODE_NAMES: Record<PrintMode, string> = { single: '1 mặt', duplex: '2 mặt', fold: 'Gập đôi', double: '2 trang (dán)' };
+
 /** Bronze plates are always single. */
 export const effectiveMode = (style: Pick<PlateStyle, 'type' | 'mode'>): PrintMode => (style.type === 'mica' ? style.mode : 'single');
 

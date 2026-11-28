@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { ColorCalibration } from '../components/ColorCalibration';
 import { choiceClass, cx, SectionTitle } from '../components/ui';
 import { downloadExport, downloadTestPage, printNow } from '../lib/actions';
-import { effectiveMode, safeFileName } from '../lib/export';
+import { effectiveMode, MODE_NAMES, safeFileName } from '../lib/export';
 import { pixelsFor } from '../lib/files/png';
 import { getFont } from '../lib/fonts';
 import { paletteOf } from '../lib/palettes';
-import { computeSheet, pagesPerCopy, sheetMargin, sheetPaper } from '../lib/sheet';
+import { computeSheet, duplexEdge, pagesPerCopy, sheetMargin, sheetPaper } from '../lib/sheet';
 import { cmText, PRESETS, plateSizeMm } from '../lib/size';
 import { useStore, type ExportFormat } from '../store';
 
@@ -20,6 +20,7 @@ const FORMATS: { id: ExportFormat; title: string; rec?: boolean; desc: string; e
 
 export function ExportScreen() {
   const style = useStore((s) => s.style);
+  const patchStyle = useStore((s) => s.patchStyle);
   const ex = useStore((s) => s.export);
   const patch = useStore((s) => s.patchExport);
   const setPurpose = useStore((s) => s.setPurpose);
@@ -51,7 +52,7 @@ export function ExportScreen() {
   const paper = sheetPaper(w, h, mode, { foldLine: ex.foldLine, crop: ex.crop, bleed: ex.bleed });
   const font = getFont(style.fontId);
   const baseName = safeFileName(ex.fileName);
-  const modeName = mode === 'fold' ? 'Gập đôi' : mode === 'double' ? '2 trang (dán)' : '1 mặt';
+  const modeName = MODE_NAMES[mode];
   const download = async () => {
     setBusy(true);
     try {
@@ -154,8 +155,10 @@ export function ExportScreen() {
           </div>
           {optionRow(ex.outline || png, () => patch({ outline: !ex.outline }), 'Chuyển chữ thành đường nét (outline)', png ? 'ảnh PNG luôn là ảnh, không chứa font' : 'nên bật khi gửi xưởng: không lo thiếu font, nhưng chữ không sửa được nữa', png)}
           {optionRow(ex.foldLine, () => patch({ foldLine: !ex.foldLine }), 'Vạch gập ở giữa', mode === 'fold' ? 'đường đứt nét ở giữa và hai vạch nhỏ bên lề' : 'chỉ dùng khi in gập đôi (hiện đang chọn kiểu khác)', mode !== 'fold')}
-          {optionRow(ex.crop, () => patch({ crop: !ex.crop }), 'Dấu cắt', 'ở bốn góc mỗi bảng để cắt đúng kích thước')}
-          {optionRow(ex.bleed, () => patch({ bleed: !ex.bleed }), 'Tràn lề 3 mm', 'chỉ cần khi nhà in cắt xén cho bạn')}
+          {mode === 'duplex' &&
+            optionRow(style.flipBack, () => patchStyle({ flipBack: !style.flipBack }), 'Xoay mặt sau 180°', 'bật khi in thử thấy mặt sau bị ngược (máy in lật giấy theo cạnh còn lại)')}
+          {optionRow(ex.crop, () => patch({ crop: !ex.crop }), 'Dấu cắt', mode === 'duplex' ? 'nên bật khi in 2 mặt: cắt theo dấu là hai mặt khớp nhau' : 'ở bốn góc mỗi bảng để cắt đúng kích thước')}
+          {optionRow(ex.bleed, () => patch({ bleed: !ex.bleed }), 'Tràn lề 3 mm', mode === 'duplex' ? 'nên bật khi in 2 mặt: hai mặt lệch nhau 1–2 mm vẫn không lộ viền trắng' : 'chỉ cần khi nhà in cắt xén cho bạn')}
           {png && (
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line2 px-5 py-3.5">
               <div className="flex-[1_1_260px]">
@@ -258,7 +261,12 @@ export function ExportScreen() {
               Tỷ lệ <strong className="font-semibold">100% (Actual size)</strong>, tắt "Fit to page", nếu không kích thước sẽ sai.
             </li>
             <li>Tắt chế độ tiết kiệm mực. Dùng giấy dày hơn giấy văn phòng thường để bảng đứng vững.</li>
-            <li>In thử 1 trang trước khi in cả loạt.</li>
+            {mode === 'duplex' && (
+              <li>
+                In 2 mặt: bật <strong>In hai mặt</strong>, chọn <strong>Lật theo cạnh {duplexEdge(paper, style.flipBack) === 'short' ? 'ngắn' : 'dài'}</strong>. Giấy từ 120 g/m² để màu không thấm sang mặt kia.
+              </li>
+            )}
+            <li>{mode === 'duplex' ? 'In thử 1 tờ, soi lên đèn xem hai mặt có khớp không, rồi mới in cả loạt.' : 'In thử 1 trang trước khi in cả loạt.'}</li>
           </ol>
           <button type="button" onClick={() => void downloadTestPage()} className="self-start border-0 bg-transparent p-0 text-[13px] font-semibold text-brand underline">
             Tải trang test màu (đỏ, vàng, viền)

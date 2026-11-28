@@ -1,8 +1,8 @@
 import fontkit from '@pdf-lib/fontkit';
-import { cmyk, degrees, LineCapStyle, PDFDocument, rgb, type Color, type PDFFont, type PDFPage } from 'pdf-lib';
+import { cmyk, degrees, Duplex, LineCapStyle, PDFDocument, rgb, type Color, type PDFFont, type PDFPage } from 'pdf-lib';
 import { hexToCmyk, parseHex } from '../color';
 import type { PlateLayout } from '../layout';
-import { computeSheet, pagesPerCopy, type Seg, type Sheet, type SheetOptions } from '../sheet';
+import { copySheets, duplexEdge, pagesPerCopy, type Seg, type Sheet, type SheetOptions } from '../sheet';
 import type { PrintMode } from '../types';
 import { FaceCache, lineOutline, placeText, type Face, type FontBytesProvider } from './text';
 
@@ -111,10 +111,11 @@ export async function renderPdf(job: PdfJob, fontBytes: FontBytesProvider, onPro
   onProgress?.(0, total);
   for (const item of job.items) {
     const { layout } = item;
-    const sheet = computeSheet(layout.w, layout.h, job.mode, job.options);
+    const sheets = copySheets(layout.w, layout.h, job.mode, job.options);
     const faces = await cache.get(layout.font);
-    const pages = Math.max(1, Math.floor(item.copies)) * pagesPerCopy(job.mode);
+    const pages = Math.max(1, Math.floor(item.copies)) * sheets.length;
     for (let p = 0; p < pages; p++) {
+      const sheet = sheets[p % sheets.length];
       await drawPage(pdf.addPage([pt(sheet.pageW), pt(sheet.pageH)]), sheet, layout, faces, pool, colors, !!job.outline);
       done++;
       // every ~50 ms: report and give the browser a turn (progress bar repaints, buttons stay alive)
@@ -124,6 +125,13 @@ export async function renderPdf(job: PdfJob, fontBytes: FontBytesProvider, onPro
         lastTick = Date.now();
       }
     }
+  }
+  // "2 mặt": tell the PDF viewer to print on both sides, flipped on the edge that keeps the back upright
+  // (Acrobat preselects it; browsers ignore it, the screen says which option to pick)
+  if (job.mode === 'duplex' && job.items.length) {
+    const first = copySheets(job.items[0].layout.w, job.items[0].layout.h, job.mode, job.options)[0];
+    const edge = duplexEdge({ w: first.pageW, h: first.pageH }, !!job.options.flipBack);
+    pdf.catalog.getOrCreateViewerPreferences().setDuplex(edge === 'short' ? Duplex.DuplexFlipShortEdge : Duplex.DuplexFlipLongEdge);
   }
   onProgress?.(total, total);
   await tick();

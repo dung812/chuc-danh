@@ -26,7 +26,8 @@ import {
 } from "../lib/size";
 import type { PlateStyle, PrintMode } from "../lib/types";
 import { printNow } from "../lib/actions";
-import { sheetPaper } from "../lib/sheet";
+import { duplexEdge, sheetPaper } from "../lib/sheet";
+import { MODE_NAMES } from "../lib/export";
 import { MAX_COPIES, useStore } from "../store";
 
 export function EditorScreen() {
@@ -606,16 +607,15 @@ function SwatchRow({
 
 /* ───────────────────────── right: preview ───────────────────────── */
 
-const MODES: { value: PrintMode; label: string }[] = [
-  { value: "single", label: "1 mặt" },
-  { value: "fold", label: "Gập đôi" },
-  { value: "double", label: "2 trang (dán)" },
-];
+const MODES: { value: PrintMode; label: string }[] = (
+  ["single", "duplex", "fold", "double"] as const
+).map((value) => ({ value, label: MODE_NAMES[value] }));
 
 function PreviewPane() {
   const style = useStore((s) => s.style);
   const content = useStore((s) => s.content);
   const patch = useStore((s) => s.patchStyle);
+  const setMode = useStore((s) => s.setMode);
   const tip = useStore((s) => s.tip);
   const toggleTip = useStore((s) => s.toggleTip);
   const go = useStore((s) => s.go);
@@ -663,10 +663,11 @@ function PreviewPane() {
       : "1 tờ giấy, ô trên xoay 180°. Gập ở đường giữa rồi dựng lên.";
   else if (mode === "double")
     hint = "Xuất 2 trang giống nhau. In rồi dán lưng vào nhau.";
+  else if (mode === "duplex")
+    hint = `1 tờ in 2 mặt, hai mặt trùng nhau. Khi in bật "In 2 mặt", chọn "Lật theo cạnh ${duplexEdge(paper, style.flipBack) === "short" ? "ngắn" : "dài"}", rồi cắt theo dấu cắt.`;
   else hint = "Mỗi bảng 1 ô. Cắt rồi lồng vào đế mica.";
 
-  const modeName =
-    mode === "fold" ? "Gập đôi" : mode === "double" ? "2 trang (dán)" : "1 mặt";
+  const modeName = MODE_NAMES[mode];
   const footer = mica
     ? `${modeName} · ${paper.label}. Xem trước đúng tỉ lệ.`
     : `Biển đồng · ${paper.label}. Xem trước đúng tỉ lệ.`;
@@ -679,9 +680,9 @@ function PreviewPane() {
           <Segmented
             label="Chế độ in"
             value={mode}
-            onChange={(m) => patch({ mode: m })}
+            onChange={setMode}
             options={MODES}
-            className="w-[360px] max-w-full"
+            className="w-[440px] max-w-full"
           />
         ) : (
           <span className="rounded-full bg-seg px-2.5 py-1 text-[12px] font-bold">
@@ -691,6 +692,14 @@ function PreviewPane() {
         <span className="min-w-[320px] flex-1 text-[13px] text-ink3">
           {hint}
         </span>
+        {mica && mode === "duplex" && (
+          <Check
+            checked={style.flipBack}
+            onChange={() => patch({ flipBack: !style.flipBack })}
+          >
+            Mặt sau bị ngược: xoay mặt sau 180°
+          </Check>
+        )}
       </div>
 
       <div

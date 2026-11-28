@@ -88,6 +88,8 @@ interface State {
   setCopies: (n: number) => void;
   setPrintJob: (j: PrintJob | null) => void;
   patchStyle: (p: Partial<PlateStyle>) => void;
+  /** changes the print mode; "2 mặt" also switches on crop marks and bleed (see DUPLEX_MARKS) */
+  setMode: (mode: PrintMode) => void;
   patchContent: (p: Partial<PlateContent>) => void;
   /** typing in a size box switches to "Tuỳ chỉnh" and keeps the other dimension */
   setCustomSize: (axis: 'w' | 'h', value: string) => void;
@@ -120,6 +122,12 @@ interface State {
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+/**
+ * "2 mặt": the two sides of a duplex print are never perfectly on top of each other (printers shift by up to 1-2 mm),
+ * so the background runs 3 mm past the cut line and crop marks show where to cut. Switched on with the mode.
+ */
+export const DUPLEX_MARKS = { crop: true, bleed: true } as const;
 
 /** localStorage that never throws (private mode, storage disabled, quota full): the app just forgets instead of crashing. */
 const safeStorage: StateStorage = {
@@ -191,6 +199,7 @@ export const useStore = create<State>()(
   setCopies: (n) => set({ copies: Math.min(MAX_COPIES, Math.max(1, Math.floor(Number.isFinite(n) ? n : 1))) }),
   setPrintJob: (printJob) => set({ printJob }),
   patchStyle: (p) => set((s) => ({ style: { ...s.style, ...p } })),
+  setMode: (mode) => set((s) => ({ style: { ...s.style, mode }, export: mode === 'duplex' ? { ...s.export, ...DUPLEX_MARKS } : s.export })),
   patchContent: (p) => set((s) => ({ content: { ...s.content, ...p } })),
   setCustomSize: (axis, value) =>
     set((s) => {
@@ -368,7 +377,8 @@ export const useStore = create<State>()(
       merge: (persisted, current) => {
         const merged = { ...current, ...(persisted === undefined ? defaultPersisted() : sanitize(persisted)) };
         applyPaletteOverrides(merged.paletteOverrides);
-        return merged;
+        // export options start fresh, but a remembered "2 mặt" brings its marks back
+        return merged.style.mode === 'duplex' ? { ...merged, export: { ...merged.export, ...DUPLEX_MARKS } } : merged;
       },
     },
   ),

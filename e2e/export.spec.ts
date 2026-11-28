@@ -1,3 +1,4 @@
+import { Duplex, PDFDocument } from 'pdf-lib';
 import { dlButton, download, expect, flat, format, goExport, importRows, listRows, pageCount, pdfInfo, pngInfo, test, unzip, utf8 } from './helpers';
 
 const NAME_TEXT = 'ĐẠITÁNGUYỄNTHỊHOÀNGDIỆPPHÓCHỈHUYTRƯỞNG';
@@ -48,6 +49,40 @@ test.describe('PDF of the plate being edited', () => {
     expect(fold.pages).toBe(3);
     expect(fold.sizes[0]).toEqual([297, 420]);
     expect(flat(fold.texts[0]).length).toBe(2 * 'ĐẠITÁTRẦNVĂNANPHÓCHỈHUYTRƯỞNG-TRƯỞNGĐOÀN'.length); // both halves carry the text
+  });
+
+  test('2 mặt: one sheet printed on both sides, marks on, flip edge told, back can be turned, all remembered', async ({ page }) => {
+    const twoSided = page.getByRole('button', { name: '2 mặt', exact: true });
+    await twoSided.click();
+    await expect(twoSided).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText(/1 tờ in 2 mặt.*Lật theo cạnh ngắn/)).toBeVisible();
+
+    await goExport(page);
+    await expect(page.getByLabel(/Dấu cắt/)).toBeChecked();
+    await expect(page.getByLabel(/Tràn lề 3 mm/)).toBeChecked();
+    await expect(page.getByText(/2 mặt · giấy A4 ngang/)).toBeVisible();
+    const f = await download(page);
+    const info = await pdfInfo(f.bytes);
+    expect(info.pages).toBe(2);
+    expect(info.sizes).toEqual([[297, 210], [297, 210]]);
+    expect(info.texts[1]).toBe(info.texts[0]);
+    const duplexOf = async (bytes: Uint8Array) => (await PDFDocument.load(bytes, { updateMetadata: false })).catalog.getViewerPreferences()?.getDuplex();
+    expect(await duplexOf(f.bytes)).toBe(Duplex.DuplexFlipShortEdge);
+
+    // the printer flips the other way: turn the back page
+    await page.getByLabel(/Xoay mặt sau 180°/).check();
+    expect(await duplexOf((await download(page)).bytes)).toBe(Duplex.DuplexFlipLongEdge);
+    await page.getByRole('button', { name: 'Quay lại soạn biển' }).click();
+    await expect(page.getByLabel(/Mặt sau bị ngược/)).toBeChecked();
+    await expect(page.getByText(/Lật theo cạnh dài/)).toBeVisible();
+
+    // remembered on this computer, and the marks come back with the mode
+    await page.reload();
+    await expect(twoSided).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByLabel(/Mặt sau bị ngược/)).toBeChecked();
+    await goExport(page);
+    await expect(page.getByLabel(/Dấu cắt/)).toBeChecked();
+    await expect(page.getByLabel(/Tràn lề 3 mm/)).toBeChecked();
   });
 
   test('the file name is made safe', async ({ page }) => {
@@ -110,6 +145,15 @@ test.describe('print view ("In ngay")', () => {
     expect(Math.abs(i.sizes[0][1] - 210)).toBeLessThan(0.3);
     expect(i.texts[0]).not.toMatch(/Loại biển|Xuất file|Mica/);
     expect(i.texts[0]).toContain('TRẦN');
+  });
+
+  test('2 mặt prints front and back of each copy', async ({ page }) => {
+    await page.getByLabel('Số bản').fill('2');
+    await page.getByRole('button', { name: '2 mặt', exact: true }).click();
+    await page.getByRole('button', { name: /In ngay/ }).click();
+    const i = await printed(page);
+    expect(i.pages).toBe(4);
+    expect(i.texts[1]).toBe(i.texts[0]);
   });
 
   test('copies, 2 trang (dán) and gập đôi', async ({ page }) => {

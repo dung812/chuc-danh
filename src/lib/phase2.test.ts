@@ -60,7 +60,7 @@ describe('persistence', () => {
     expect(sanitize({ quickTemplates: ['A', 'A', 7, '  b  ', ''] }).quickTemplates).toEqual(['A', 'b']);
   });
   it('migrate validates data from any older version', () => {
-    expect(STORAGE_VERSION).toBe(3);
+    expect(STORAGE_VERSION).toBe(4);
     expect(migrate({ style: { fontId: 'times' } }, 0).style.fontId).toBe('times');
     expect(migrate('broken', 0)).toEqual(defaultPersisted());
   });
@@ -69,6 +69,11 @@ describe('persistence', () => {
     const m = migrate(saved, 2).style;
     expect([m.type, m.paletteId, m.bgColor, m.textColor]).toEqual(['mica', 'custom', '#1F5A32', '#FFFFFF']);
     expect(sanitize({ style: { paletteId: 'purple' } }).style.paletteId).toBe('std');
+    // version 4: "2 mặt" and the turned back page are remembered; older data gets the plain back page
+    const v4 = migrate({ style: { mode: 'duplex', flipBack: true } }, 3).style;
+    expect([v4.mode, v4.flipBack]).toEqual(['duplex', true]);
+    expect(migrate({ style: { mode: 'double' } }, 3).style.flipBack).toBe(false);
+    expect(sanitize({ style: { mode: 'triple', flipBack: 'yes' } }).style).toMatchObject({ mode: 'single', flipBack: false });
     // data saved before version 3 (locked palette) opens unchanged
     expect(migrate({ style: { paletteId: 'blue' } }, 2).style.paletteId).toBe('blue');
   });

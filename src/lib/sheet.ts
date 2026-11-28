@@ -11,6 +11,8 @@ export interface SheetOptions {
   foldLine: boolean;
   crop: boolean;
   bleed: boolean;
+  /** "2 mặt": the back page is turned by 180° (style.flipBack) */
+  flipBack?: boolean;
 }
 
 export interface Rect {
@@ -103,4 +105,25 @@ export function computeSheet(plateW: number, plateH: number, mode: PrintMode, o:
 }
 
 /** Number of pages one copy of a plate produces. */
-export const pagesPerCopy = (mode: PrintMode): number => (mode === 'double' ? 2 : 1);
+export const pagesPerCopy = (mode: PrintMode): number => (mode === 'double' || mode === 'duplex' ? 2 : 1);
+
+/**
+ * The pages of ONE copy, in print order. "2 trang (dán)": the same page twice. "2 mặt": front and back of one sheet.
+ * The plate is centred on the page and bleed and crop marks are symmetric, so turning the back page by 180° (for a
+ * printer that flips the sheet the other way) is the same page with the plate cell rotated: nothing moves.
+ */
+export function copySheets(plateW: number, plateH: number, mode: PrintMode, o: SheetOptions): Sheet[] {
+  const front = computeSheet(plateW, plateH, mode, o);
+  if (mode === 'duplex') return [front, { ...front, cells: front.cells.map((c) => ({ ...c, rotate: !!o.flipBack })) }];
+  return Array.from({ length: pagesPerCopy(mode) }, () => front);
+}
+
+/**
+ * "2 mặt": which edge the printer must flip the sheet on so the back reads the right way up when the plate is turned
+ * around (left to right, like a page of a book). Landscape paper: the short edge; portrait: the long edge.
+ * A back page turned by 180° needs the other edge.
+ */
+export function duplexEdge(paper: { w: number; h: number }, flipBack: boolean): 'short' | 'long' {
+  const bookTurn = paper.w >= paper.h ? 'short' : 'long';
+  return flipBack ? (bookTurn === 'short' ? 'long' : 'short') : bookTurn;
+}

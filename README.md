@@ -28,7 +28,7 @@ npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (v�
 ## Đã có
 
 - 3 màn hình: Từng bảng, Nhập từ Excel, Xuất file, theo design đã chốt.
-- Xem trước biển theo đúng tỉ lệ mm: Mica (3 bảng màu có sẵn hoặc màu tuỳ chỉnh) và Đồng đế gỗ (chỉnh màu tự do), 3 dòng hoặc 1 dòng, chế độ in 1 mặt, Gập đôi, 2 trang (dán).
+- Xem trước biển theo đúng tỉ lệ mm: Mica (3 bảng màu có sẵn hoặc màu tuỳ chỉnh) và Đồng đế gỗ (chỉnh màu tự do), 3 dòng hoặc 1 dòng, chế độ in 1 mặt, 2 mặt (in hai mặt giấy), Gập đôi, 2 trang (dán).
 - Tự co chữ vừa khung bằng cách đo chữ thật, có chip báo ("Chức vụ co còn 83%", "xuống 2 dòng").
 - 14 font tự đóng gói (không tải từ Google), đều đủ dấu tiếng Việt.
 - **Phase 2:**
@@ -41,7 +41,7 @@ npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (v�
 
 - **Phase 3:**
   - **Xuất file → Tải PDF**: PDF đúng khổ giấy và đúng kích thước mm, chữ là chữ thật (tìm kiếm, copy được), font nhúng sẵn.
-  - 3 kiểu: 1 mặt, Gập đôi (một tờ W × 2H, ô trên xoay 180°, tự chọn A5/A4/A3), 2 trang (dán).
+  - 4 kiểu: 1 mặt, 2 mặt (một tờ in hai mặt, mặt sau có thể xoay 180°), Gập đôi (một tờ W × 2H, ô trên xoay 180°, tự chọn A5/A4/A3), 2 trang (dán).
   - Tuỳ chọn: vạch gập, dấu cắt, tràn lề 3 mm. "Số bản" ở màn Từng bảng.
   - **In ngay**: mở hộp thoại in của trình duyệt với khổ giấy đặt sẵn, lề 0, in đúng tỉ lệ.
   - Trước khi xuất hoặc in, app báo nếu font thiếu chữ hoặc còn dòng trống; font cấm nhúng thì không tạo PDF (vẫn in thẳng được).
