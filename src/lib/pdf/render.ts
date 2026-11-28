@@ -116,7 +116,12 @@ const hexColor = (hex: string) => {
 
 const black = rgb(0, 0, 0);
 
-export async function renderPdf(job: PdfJob, fontBytes: FontBytesProvider): Promise<Uint8Array> {
+/** Called now and then while pages are drawn; the renderer also hands the browser a turn so the page never freezes. */
+export type ProgressFn = (done: number, total: number) => void;
+
+const tick = () => new Promise<void>((r) => setTimeout(r, 0));
+
+export async function renderPdf(job: PdfJob, fontBytes: FontBytesProvider, onProgress?: ProgressFn): Promise<Uint8Array> {
   // updateMetadata: false keeps pdf-lib from overwriting Producer with its own name and URL
   const pdf = await PDFDocument.create({ updateMetadata: false });
   pdf.registerFontkit(fontkit);
@@ -140,13 +145,28 @@ export async function renderPdf(job: PdfJob, fontBytes: FontBytesProvider): Prom
     return faces;
   };
 
+  const total = job.items.reduce((n, i) => n + Math.max(1, Math.floor(i.copies)) * pagesPerCopy(job.mode), 0);
+  let done = 0;
+  let lastTick = Date.now();
+  onProgress?.(0, total);
   for (const item of job.items) {
     const { layout } = item;
     const sheet = computeSheet(layout.w, layout.h, job.mode, job.options);
     const faces = await facesOf(layout.font);
     const pages = Math.max(1, Math.floor(item.copies)) * pagesPerCopy(job.mode);
-    for (let p = 0; p < pages; p++) await drawPage(pdf, pdf.addPage([pt(sheet.pageW), pt(sheet.pageH)]), sheet, layout, faces);
+    for (let p = 0; p < pages; p++) {
+      await drawPage(pdf, pdf.addPage([pt(sheet.pageW), pt(sheet.pageH)]), sheet, layout, faces);
+      done++;
+      // every ~50 ms: report and give the browser a turn (progress bar repaints, buttons stay alive)
+      if (Date.now() - lastTick > 50) {
+        onProgress?.(done, total);
+        await tick();
+        lastTick = Date.now();
+      }
+    }
   }
+  onProgress?.(total, total);
+  await tick();
   return pdf.save();
 }
 

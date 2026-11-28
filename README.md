@@ -2,7 +2,7 @@
 
 Web app thiết kế và in bảng chức danh (mica để bàn, đồng đế gỗ). Chạy hoàn toàn trên trình duyệt, không có server, dữ liệu không rời máy.
 
-Trạng thái: **Phase 3** (tạo PDF và in thật; cần in thử trên máy in để chốt, xem `docs/PRINT-TEST.md`). Kế hoạch các phase: `docs/PLAN.md`.
+Trạng thái: **Phase 4** (nhập danh sách từ Excel, xuất PDF gộp). Phase 3 còn chờ in thử trên máy in, xem `docs/PRINT-TEST.md`. Kế hoạch các phase: `docs/PLAN.md`.
 
 ## Chạy thử
 
@@ -44,7 +44,14 @@ npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (v�
   - **In ngay**: mở hộp thoại in của trình duyệt với khổ giấy đặt sẵn, lề 0, in đúng tỉ lệ.
   - Trước khi xuất hoặc in, app báo nếu font thiếu chữ hoặc còn dòng trống; font cấm nhúng thì không tạo PDF (vẫn in thẳng được).
 
-Chưa làm (các nút hiện thông báo "sẽ làm ở Phase N"): đọc file Excel thật, ZIP/SVG/PNG, màu CMYK và chữ chuyển thành nét, trang test màu.
+- **Phase 4:**
+  - **Nhập từ Excel**: chọn hoặc kéo thả file .xlsx hoặc .csv. App tự nhận dòng tiêu đề và các cột (Cấp bậc, Họ và tên, Chức vụ, Số bản), sửa được bằng ô chọn. Bỏ qua dòng trống, ô gộp được điền xuống các dòng, bỏ khoảng trắng thừa.
+  - Có nút tải **file Excel mẫu**. Tối đa 500 người một lần (nhiều hơn thì báo và lấy 500 đầu tiên).
+  - Mỗi dòng có trạng thái (sẵn sàng, tên dài, thiếu thông tin), xem trước, ô chọn, cột **Số bản** sửa được. Dòng thiếu thông tin mặc định không chọn.
+  - **Tải PDF gộp** cả danh sách: mỗi người một hoặc nhiều trang theo Số bản, đúng thứ tự trong file, có thanh tiến độ.
+  - File sai (không phải Excel, trống, đặt mật khẩu, hỏng) báo rõ bằng tiếng Việt. Danh sách chỉ nằm trong bộ nhớ, tải lại trang là mất (tên người không được lưu).
+
+Chưa làm (các nút hiện thông báo "sẽ làm ở Phase N"): ZIP/SVG/PNG, màu CMYK và chữ chuyển thành nét, trang test màu.
 
 ## Tài liệu
 

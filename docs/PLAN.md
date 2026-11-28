@@ -9,7 +9,7 @@ Read `docs/SPEC.md` first (locked requirements) and `AGENTS.md` (conventions).
 | 1 | Scaffold + UI shell | **DONE.** App runs, 3 screens per design, live mm-based preview, 14 self-hosted fonts |
 | 2 | Editor complete + first deploy | **DONE (owner decision: the first deploy moves to Phase 6).** Real editor features, settings remembered |
 | 3 | PDF and printing | **CODE DONE, physical print test waits for the owner (`docs/PRINT-TEST.md`).** Real PDF (1 mặt / gập đôi / 2 trang), "In ngay" |
-| 4 | Excel import | Real .xlsx import, copies per person, merged PDF of the whole list |
+| 4 | Excel import | **DONE.** Real .xlsx / .csv import, copies per person, merged PDF of the whole list |
 | 5 | Other formats + colour accuracy | ZIP / SVG / PNG, CMYK + outline for workshops, colour test page and per-unit calibration |
 | 6 | Hardening + release | Offline/PWA, tests, user guide, final deploy, custom-domain instructions |
 
@@ -60,17 +60,19 @@ Checkpoints:
 - [~] Vietnamese text with all tone marks is correct in the PDF in Chrome, Edge, Adobe Reader and a phone viewer. (Verified: Chrome's PDF viewer, which Edge shares, and pdf.js. Not verified: Adobe Reader, phone viewer: owner step in `docs/PRINT-TEST.md`.)
 - [x] First-load JS size did not grow by the PDF libraries.
 
-## Phase 4 — Excel import
+## Phase 4 — Excel import (DONE)
+Decisions: `exceljs` (read + write the template; fills merged cells; last release 2023 but stable) is imported on demand: 271 KB gzip lazy chunk, nothing in the first load (first-load JS 98.6 to 104 KB gzip, app code only). CSV is parsed by our own code (UTF-8 or Windows-1258, comma / semicolon / tab). The file type is decided from the first bytes, not the extension. Imported names live in memory only: they are not saved and are gone after a reload (privacy; SPEC §10 lists only settings, sizes and templates). An optional "Số bản" column is recognised. Code: `src/lib/excel/{parse,read,state}.ts`, tests in `excel.test.ts`.
+
 1. Parse `.xlsx` (and `.csv`) in the browser (`exceljs` or `read-excel-file`; **do not use the stale `xlsx` npm package**), lazy-loaded. Handle merged cells, trailing spaces, numbers stored as text, very large sheets (cap and warn above e.g. 500 rows).
 2. Auto-detect columns by header (Cấp bậc / Họ và tên / Chức vụ, accent- and case-insensitive, common variants like "Họ tên", "Chức danh"), manual mapping selects, "first row is header" toggle, blank rows skipped, `.xlsx` template download.
 3. Replace the sample list in the store with imported people; row status uses the real layout (missing info / long name); preview per row; selection; **copies per person** column.
 4. Export the selected list as one merged PDF (1 page per plate × copies; fold mode as in Phase 3). Show progress for big lists and never freeze the UI.
 
 Checkpoints:
-- [ ] Tests with fixture workbooks: normal, shifted columns, different header names, empty rows, merged cells, 300 rows.
-- [ ] A 100-row list exports a merged PDF in a few seconds, page count = sum of copies, order = file order.
-- [ ] Bad files (not Excel, empty, password-protected) show a clear Vietnamese message.
-- [ ] Rows with missing info are unselected by default and clearly marked.
+- [x] Tests with fixture workbooks (generated with exceljs inside the tests; also CSV, several sheets, bad files, the template read back): normal, shifted columns, different header names, empty rows, merged cells, 300 rows.
+- [x] A 100-row list exports a merged PDF in a few seconds (measured: 100 people, 200 pages, 0.3 s; worst case 500 people x 5 copies = 2500 pages, 4 s, longest frame gap 168 ms, 5.7 MB), page count = sum of copies, order = file order.
+- [x] Bad files (not Excel, empty, password-protected, damaged, no data) show a clear Vietnamese message.
+- [x] Rows with missing info are unselected by default and clearly marked.
 
 ## Phase 5 — Other formats and colour accuracy
 1. **ZIP of per-person PDFs** (file names like `01-Nguyen-Van-An.pdf`, ASCII-safe, no collisions), **SVG** per person in a ZIP (text as real text or outlined per option), **PNG** per person at 300/600 DPI in a ZIP (guard canvas size limits).

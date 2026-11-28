@@ -34,7 +34,7 @@ export async function buildItems(style: PlateStyle, entries: { content: PlateCon
 }
 
 export const itemsOfPeople = (style: PlateStyle, people: Person[]) =>
-  buildItems(style, people.map((p, i) => ({ content: contentOf(p), copies: 1, label: `${p.name || 'dòng ' + (i + 1)}` })));
+  buildItems(style, people.map((p) => ({ content: contentOf(p), copies: p.copies, label: `dòng ${p.row}${p.name ? ' · ' + p.name : ''}` })));
 
 export const itemOfEditor = (style: PlateStyle, content: PlateContent, copies: number) => buildItems(style, [{ content, copies, label: 'biển đang soạn' }]);
 
@@ -93,9 +93,9 @@ export interface PdfRequest {
 }
 
 /** Makes the PDF. pdf-lib and fontkit are downloaded here, not at page load. */
-export async function makePdf(req: PdfRequest): Promise<Blob> {
+export async function makePdf(req: PdfRequest, onProgress?: (done: number, total: number) => void): Promise<Blob> {
   const [{ renderPdf }, { browserFontBytes }] = await Promise.all([import('./pdf/render'), import('./pdf/fontFiles')]);
-  const bytes = await renderPdf({ items: req.items.map(({ layout, copies }) => ({ layout, copies })), mode: req.mode, options: req.options, title: req.title }, browserFontBytes);
+  const bytes = await renderPdf({ items: req.items.map(({ layout, copies }) => ({ layout, copies })), mode: req.mode, options: req.options, title: req.title }, browserFontBytes, onProgress);
   return new Blob([bytes as BlobPart], { type: 'application/pdf' });
 }
 

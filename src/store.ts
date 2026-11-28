@@ -2,12 +2,17 @@ import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { deleteStoredFont, fontId, FontError, installFont, loadStoredFonts, MAX_CUSTOM_FONTS, MAX_FONT_BYTES, saveStoredFont, uninstallFont, type FontMeta } from './lib/customFonts';
 import { defaultContent, defaultStyle } from './lib/defaults';
+import { MAX_COPIES } from './lib/limits';
 import { DEFAULT_FONT_ID, FONTS, isCustomFontId, type FontDef } from './lib/fonts';
 import { defaultPersisted, migrate, sanitize, STORAGE_KEY, STORAGE_VERSION, type PersistedState } from './lib/persist';
 import { addSavedSize, cmText, defaultSizeName, plateSizeMm, removeSavedSize, type SavedSize } from './lib/size';
 import { addTemplate, DEFAULT_TEMPLATES, removeTemplate } from './lib/templates';
 import type { PlateLayout } from './lib/layout';
 import type { SheetOptions } from './lib/sheet';
+import { IMPORT_MESSAGES, MAX_FILE_BYTES } from './lib/excel/parse';
+import { ImportError, readWorkbook } from './lib/excel/read';
+import { defaultSelection, initImport, patchImport, peopleOf, type ImportPatch, type ImportState } from './lib/excel/state';
+import { missingField } from './lib/layout';
 import type { PlateContent, PlateStyle, Person, PrintMode } from './lib/types';
 
 export type Screen = 'editor' | 'import' | 'export';
@@ -24,7 +29,7 @@ export interface PrintJob {
 /** Where the Export screen takes its plates from: the one plate being edited, or the Excel list. */
 export type ExportSource = 'editor' | 'list';
 
-export const MAX_COPIES = 200;
+export { MAX_COPIES };
 
 export interface ExportOptions {
   purpose: Purpose;
@@ -37,20 +42,6 @@ export interface ExportOptions {
   fileName: string;
 }
 
-/** Sample list for the Phase 1 demo. Phase 4 replaces it with the real Excel import. */
-const samplePeople: Person[] = [
-  ['Thiếu úy', 'Nguyễn Văn Ân', 'Phó trung đội trưởng'],
-  ['Trung úy', 'Trần Quốc Hưng', 'Trung đội trưởng'],
-  ['Thượng úy', 'Lê Hoàng Diệu', 'Chính trị viên'],
-  ['Đại úy', 'Phạm Văn Minh', ''],
-  ['Trung úy', 'Đặng Thị Ngọc Huyền', 'Trung đội phó'],
-  ['Thiếu úy', 'Nguyễn Thị Hoàng Diệp Quỳnh', 'Phó trung đội trưởng'],
-  ['Thượng úy', 'Vũ Đình Khôi', 'Đại đội phó'],
-  ['Trung úy', 'Bùi Thanh Tùng', 'Trung đội trưởng'],
-  ['Đại úy', 'Hoàng Minh Quân', 'Đại đội trưởng'],
-  ['Thiếu úy', 'Lưu Thị Mỹ Duyên', 'Tiểu đội trưởng'],
-].map(([rank, name, role], i) => ({ id: `p${i + 1}`, rank, name, role }));
-
 interface State {
   screen: Screen;
   style: PlateStyle;
@@ -61,9 +52,19 @@ interface State {
   quickTemplates: string[];
   /** fonts added by the user (not persisted here: the files live in IndexedDB) */
   customFonts: FontDef[];
+  /** The loaded Excel / CSV file and how it is read (null until the user opens one). Never saved: names stay in memory only. */
+  imp: ImportState | null;
+  importBusy: boolean;
+  /** why the last file could not be read (Vietnamese, shown on the Import screen) */
+  importError: string | null;
+  /** people read from the file under the current reading, in file order */
   people: Person[];
+  /** blank rows skipped / people dropped over the cap, for the notes on the Import screen */
+  importNotes: { skippedBlank: number; truncated: boolean; total: number };
   selectedIds: string[];
   previewId: string;
+  /** progress of a PDF being made, null when idle */
+  exportProgress: { done: number; total: number } | null;
   tip: boolean;
   /** "Số bản" of the plate in the editor */
   copies: number;
@@ -90,7 +91,13 @@ interface State {
   addFont: (data: ArrayBuffer, meta: FontMeta) => Promise<boolean>;
   removeFont: (id: string) => Promise<void>;
   initFonts: () => Promise<void>;
+  loadFile: (file: File) => Promise<void>;
+  setImportOptions: (p: ImportPatch) => void;
+  clearImport: () => void;
   toggleSelected: (id: string) => void;
+  selectIds: (ids: string[]) => void;
+  setPersonCopies: (id: string, n: number) => void;
+  setExportProgress: (p: { done: number; total: number } | null) => void;
   setPreview: (id: string) => void;
   toggleTip: () => void;
   patchExport: (p: Partial<ExportOptions>) => void;
@@ -125,6 +132,19 @@ const safeStorage: StateStorage = {
   },
 };
 
+const isComplete = (style: PlateStyle) => (p: Person) => !missingField(style, { rank: p.rank, name: p.name, role: p.role, single: p.name });
+
+/** People, notes and the first selection for an import reading. */
+function fromImport(imp: ImportState, style: PlateStyle) {
+  const built = peopleOf(imp);
+  return {
+    people: built.people,
+    importNotes: { skippedBlank: built.skippedBlank, truncated: built.truncated, total: built.total },
+    selectedIds: defaultSelection(built.people, isComplete(style)),
+    previewId: built.people[0]?.id ?? '',
+  };
+}
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
@@ -134,9 +154,14 @@ export const useStore = create<State>()(
   savedSizes: [],
   quickTemplates: [...DEFAULT_TEMPLATES],
   customFonts: [],
-  people: samplePeople,
-  selectedIds: samplePeople.filter((p) => p.rank && p.name && p.role).map((p) => p.id),
-  previewId: 'p3',
+  imp: null,
+  importBusy: false,
+  importError: null,
+  people: [],
+  importNotes: { skippedBlank: 0, truncated: false, total: 0 },
+  selectedIds: [],
+  previewId: '',
+  exportProgress: null,
   tip: false,
   copies: 1,
   exportSource: 'editor',
@@ -254,6 +279,29 @@ export const useStore = create<State>()(
     set((s) => ({ customFonts: defs, style: known ? s.style : { ...s.style, fontId: DEFAULT_FONT_ID } }));
     if (!known && isCustomFontId(id)) get().notify('Font bạn dùng lần trước không còn trên máy này. Đã chuyển về font mặc định.');
   },
+  loadFile: async (file) => {
+    set({ importBusy: true, importError: null });
+    try {
+      if (file.size > MAX_FILE_BYTES) throw new ImportError(IMPORT_MESSAGES.tooBig);
+      const sheets = await readWorkbook(new Uint8Array(await file.arrayBuffer()));
+      const imp = initImport(file.name, sheets);
+      set({ imp, importBusy: false, ...fromImport(imp, get().style) });
+    } catch (e) {
+      // a failed attempt keeps the file that was already open
+      set({ importBusy: false, importError: e instanceof ImportError ? e.message : IMPORT_MESSAGES.broken });
+    }
+  },
+  setImportOptions: (p) => {
+    const cur = get().imp;
+    if (!cur) return;
+    const imp = patchImport(cur, p);
+    set({ imp, ...fromImport(imp, get().style) });
+  },
+  clearImport: () => set({ imp: null, importError: null, people: [], selectedIds: [], previewId: '', importNotes: { skippedBlank: 0, truncated: false, total: 0 } }),
+  selectIds: (ids) => set({ selectedIds: ids }),
+  setPersonCopies: (id, n) =>
+    set((s) => ({ people: s.people.map((p) => (p.id === id ? { ...p, copies: Math.min(MAX_COPIES, Math.max(1, Math.floor(Number.isFinite(n) ? n : 1))) } : p)) })),
+  setExportProgress: (exportProgress) => set({ exportProgress }),
   toggleSelected: (id) =>
     set((s) => ({ selectedIds: s.selectedIds.includes(id) ? s.selectedIds.filter((x) => x !== id) : [...s.selectedIds, id] })),
   setPreview: (previewId) => set({ previewId }),

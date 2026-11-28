@@ -31,9 +31,13 @@ export interface PlateContent {
 
 export interface Person {
   id: string;
+  /** row number in the sheet (1-based), for messages like "dòng 12" */
+  row: number;
   rank: string;
   name: string;
   role: string;
+  /** "Số bản" of this person, 1 by default */
+  copies: number;
 }
 
 export type NoteLevel = 'ok' | 'warn' | 'err';

@@ -174,3 +174,28 @@ describe('font subsets', () => {
     expect(f[2].owns!.has(0x1ea2)).toBe(true);
   });
 });
+
+describe('a list (merged PDF)', () => {
+  const people = Array.from({ length: 100 }, (_, i) => ({ layout: layoutOf({}, { rank: 'Đại tá', name: `Người số ${i + 1}`, role: 'Chiến sĩ' }), copies: (i % 3) + 1 }));
+  it('100 plates: pages = sum of copies, in file order, in a few seconds, with progress', async () => {
+    const t0 = Date.now();
+    const calls: number[][] = [];
+    const bytes = await renderPdf({ items: people, mode: 'single', options: none }, files, (d, t) => calls.push([d, t]));
+    const secs = (Date.now() - t0) / 1000;
+    const expected = people.reduce((n, p) => n + p.copies, 0);
+    expect(expected).toBe(199);
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    expect(doc.getPageCount()).toBe(expected);
+    expect(await textOf(bytes, 1)).toContain('1');
+    // order: plate i first appears at page 1 + sum of the copies before it
+    const upto = (n: number) => people.slice(0, n).reduce((s, p) => s + p.copies, 0);
+    for (const i of [0, 1, 2, 3, 50, 99]) expect((await textOf(bytes, upto(i) + 1)).replace(/[|\s]/g, '')).toContain(`NGƯỜISỐ${i + 1}`.replace(/\s/g, ''));
+    expect(calls[0]).toEqual([0, 199]);
+    expect(calls[calls.length - 1]).toEqual([199, 199]);
+    expect(secs).toBeLessThan(8);
+  }, 30000);
+  it('fold mode keeps one sheet per copy', async () => {
+    const bytes = await renderPdf({ items: people.slice(0, 5), mode: 'fold', options: none }, files);
+    expect((await PDFDocument.load(bytes, { updateMetadata: false })).getPageCount()).toBe(1 + 2 + 3 + 1 + 2);
+  });
+});

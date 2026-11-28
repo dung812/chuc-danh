@@ -51,7 +51,8 @@ export async function downloadPdf(source: ExportSource): Promise<boolean> {
   if (!confirmWarnings(pf)) return false;
   const name = safeFileName(ex.fileName);
   try {
-    const blob = await makePdf({ items, mode: effectiveMode(s.style), options: sheetOptions(), title: name });
+    s.setExportProgress({ done: 0, total: totalPages(items, effectiveMode(s.style)) });
+    const blob = await makePdf({ items, mode: effectiveMode(s.style), options: sheetOptions(), title: name }, (done, total) => useStore.getState().setExportProgress({ done, total }));
     saveBlob(blob, `${name}.pdf`);
     s.notify(`Đã tạo ${name}.pdf (${totalPages(items, effectiveMode(s.style))} trang).`);
     return true;
@@ -59,5 +60,7 @@ export async function downloadPdf(source: ExportSource): Promise<boolean> {
     console.error(e);
     s.notify('Không tạo được file PDF. Hãy thử lại, hoặc chọn font khác.');
     return false;
+  } finally {
+    useStore.getState().setExportProgress(null);
   }
 }

@@ -20,7 +20,11 @@ export function ExportScreen() {
   const ex = useStore((s) => s.export);
   const patch = useStore((s) => s.patchExport);
   const setPurpose = useStore((s) => s.setPurpose);
-  const selectedCount = useStore((s) => s.selectedIds.length);
+  const people = useStore((s) => s.people);
+  const selectedIds = useStore((s) => s.selectedIds);
+  const progress = useStore((s) => s.exportProgress);
+  const selectedPeople = people.filter((p) => selectedIds.includes(p.id));
+  const selectedCount = selectedPeople.length;
   const source = useStore((s) => s.exportSource);
   const copies = useStore((s) => s.copies);
   const go = useStore((s) => s.go);
@@ -31,7 +35,9 @@ export function ExportScreen() {
   // plates behind this screen: the plate being edited (x copies) or the selected rows of the list
   const n = fromEditor ? copies : selectedCount;
   const mode = effectiveMode(style);
-  const pages = n * pagesPerCopy(mode);
+  // copies of every selected person (the Excel list) or of the plate being edited
+  const copiesTotal = fromEditor ? copies : selectedPeople.reduce((t, p) => t + p.copies, 0);
+  const pages = copiesTotal * pagesPerCopy(mode);
   const fmt = FORMATS.find((f) => f.id === ex.format)!;
   const shop = ex.purpose === 'shop';
   const rgb = ex.color === 'rgb';
@@ -158,7 +164,7 @@ export function ExportScreen() {
             {(
               [
                 ['Loại biển', typeLine],
-                ['Số bảng', fromEditor ? `1 biển × ${n} bản` : `${n} người`],
+                ['Số bảng', fromEditor ? `1 biển × ${n} bản` : copiesTotal === n ? `${n} người` : `${n} người · ${copiesTotal} bản`],
                 ['Kích thước', sizeLabel],
                 ['Font', `${font.short} (${ex.outline ? 'đã chuyển thành nét' : 'nhúng vào file'})`],
                 ['Kiểu in', `${modeName} · giấy ${paper.short}`],
@@ -178,8 +184,13 @@ export function ExportScreen() {
             onClick={download}
             className="h-12 rounded-lg border-0 bg-brand text-[15px] font-semibold text-white disabled:opacity-40"
           >
-            {busy ? 'Đang tạo file...' : fmt.btn(n, pages)}
+            {busy ? (progress && progress.total > 1 ? `Đang tạo PDF... ${progress.done}/${progress.total} trang` : 'Đang tạo file...') : fmt.btn(n, pages)}
           </button>
+          {busy && progress && progress.total > 1 && (
+            <div role="progressbar" aria-label="Tiến độ tạo PDF" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} className="h-2 overflow-hidden rounded-full bg-seg">
+              <div className="h-full rounded-full bg-brand" style={{ width: `${Math.round((100 * progress.done) / progress.total)}%` }} />
+            </div>
+          )}
           {canPrint && (
             <button type="button" onClick={() => printNow(source)} className="h-[42px] rounded-lg border border-field bg-white text-[14px] font-semibold">
               Mở hộp thoại in ngay
