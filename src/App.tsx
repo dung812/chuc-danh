@@ -1,10 +1,15 @@
+import { lazy, Suspense } from "react";
 import { Header } from "./components/Header";
 import { PrintRoot } from "./components/PrintRoot";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { cx, Toast } from "./components/ui";
 import { EditorScreen } from "./screens/EditorScreen";
-import { ExportScreen } from "./screens/ExportScreen";
-import { ImportScreen } from "./screens/ImportScreen";
 import { useStore } from "./store";
+
+// The first screen is the editor; the other two are loaded when they are opened (smaller first download, faster start).
+// After the first visit all of them are in the offline cache.
+const ImportScreen = lazy(() => import("./screens/ImportScreen").then((m) => ({ default: m.ImportScreen })));
+const ExportScreen = lazy(() => import("./screens/ExportScreen").then((m) => ({ default: m.ExportScreen })));
 
 export default function App() {
   const screen = useStore((s) => s.screen);
@@ -20,9 +25,12 @@ export default function App() {
       >
         <Header />
         {screen === "editor" && <EditorScreen />}
-        {screen === "import" && <ImportScreen />}
-        {screen === "export" && <ExportScreen />}
+        <Suspense fallback={<div className="flex-1" aria-busy="true" />}>
+          {screen === "import" && <ImportScreen />}
+          {screen === "export" && <ExportScreen />}
+        </Suspense>
         <Toast />
+        <UpdateBanner />
       </div>
       <PrintRoot />
     </>

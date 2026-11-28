@@ -21,6 +21,8 @@ interface Status {
 }
 
 const SHRINK_FLAG = 0.75;
+const FIRST_ROWS = 200;
+const MORE_ROWS = 100;
 const FIELD_NAME = { rank: 'cấp bậc', name: 'họ tên', role: 'chức vụ' } as const;
 
 const contentOf = (p: Person) => ({ rank: p.rank, name: p.name, role: p.role, single: p.name });
@@ -66,6 +68,8 @@ export function ImportScreen() {
 
   const fileRef = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState(false);
+  // a long list is shown in pages of 100 after the first 200 rows: the table stays quick, selection and export still cover everyone
+  const [shown, setShown] = useState(FIRST_ROWS);
 
   const { version: fontsV } = useFontsReady(style.fontId, people.flatMap((p) => [p.rank, p.name, p.role]));
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,6 +120,8 @@ export function ImportScreen() {
     }
   };
 
+  // a new file starts at the top again
+  useEffect(() => setShown(FIRST_ROWS), [imp]);
   const grid = 'grid grid-cols-[28px_40px_92px_minmax(0,1.4fr)_minmax(0,1.2fr)_60px_176px] items-center gap-2';
   const mapSelect = (field: Field, id: string, label: string, optional?: boolean) => (
     <div key={id} className="flex flex-col gap-1.5">
@@ -140,7 +146,7 @@ export function ImportScreen() {
   );
 
   return (
-    <div
+    <main
       className={cx('flex flex-1 flex-col', drag && 'bg-brand-tint')}
       onDragOver={(e) => {
         e.preventDefault();
@@ -321,20 +327,11 @@ export function ImportScreen() {
                     <span title="Số bản in của người này">Số bản</span>
                     <span>Trạng thái</span>
                   </div>
-                  {rows.map(({ p, st }) => (
+                  {rows.slice(0, shown).map(({ p, st }) => (
+                    // a click anywhere on the row shows its preview (mouse); the name is a real button for the keyboard and screen readers
                     <div
                       key={p.id}
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={p.id === preview?.id}
-                      aria-label={`Xem trước dòng ${p.row}: ${p.name || 'chưa có tên'}`}
                       onClick={() => setPreview(p.id)}
-                      onKeyDown={(e) => {
-                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
-                          e.preventDefault();
-                          setPreview(p.id);
-                        }
-                      }}
                       className={`${grid} box-border h-11 cursor-pointer border-b border-line2 px-5 ${p.id === preview?.id ? 'bg-brand-tint' : ''}`}
                     >
                       <input
@@ -347,7 +344,16 @@ export function ImportScreen() {
                       />
                       <span className="text-[13px] text-muted">{p.row}</span>
                       <Cell value={p.rank} needed={style.lines === 3} label={FIELD_NAME.rank} />
-                      <Cell value={p.name} needed label={FIELD_NAME.name} bold />
+                      <button
+                        type="button"
+                        aria-pressed={p.id === preview?.id}
+                        aria-label={`Xem trước dòng ${p.row}: ${p.name || 'chưa có tên'}`}
+                        onClick={() => setPreview(p.id)}
+                        className={cx('m-0 min-w-0 cursor-pointer truncate border-0 bg-transparent p-0 text-left text-[14px] font-semibold', !p.name && 'italic text-err-fg')}
+                        title={p.name || 'Thiếu họ tên'}
+                      >
+                        {p.name || 'Để trống'}
+                      </button>
                       <Cell value={p.role} needed={style.lines === 3} label={FIELD_NAME.role} />
                       <CopiesInput value={p.copies} label={`Số bản của dòng ${p.row}`} onChange={(n) => setPersonCopies(p.id, n)} />
                       <span className="justify-self-start">
@@ -355,6 +361,19 @@ export function ImportScreen() {
                       </span>
                     </div>
                   ))}
+                  {rows.length > shown && (
+                    <div className="flex flex-wrap items-center gap-3 border-b border-line2 bg-surface2 px-5 py-3 text-[13px]">
+                      <span className="text-ink3">
+                        Đang hiện {shown} / {rows.length} dòng. Các dòng còn lại vẫn được chọn và xuất như bình thường.
+                      </span>
+                      <button type="button" onClick={() => setShown((n) => n + MORE_ROWS)} className="h-8 rounded-lg border border-field bg-white px-3 text-[13px] font-semibold">
+                        Hiện thêm {Math.min(MORE_ROWS, rows.length - shown)} dòng
+                      </button>
+                      <button type="button" onClick={() => setShown(rows.length)} className="border-0 bg-transparent p-0 font-semibold text-brand underline">
+                        Hiện tất cả
+                      </button>
+                    </div>
+                  )}
                   <div className="bg-surface2 px-5 py-3 text-[12px] text-muted">
                     Dòng có tên hoặc chức vụ quá dài vẫn được in: app tự co chữ cho vừa khung, nếu quá dài thì xuống 2 dòng. Dòng thiếu thông tin mặc định không chọn.{' '}
                     <button
@@ -428,7 +447,7 @@ export function ImportScreen() {
           </button>
         </aside>
       </div>
-    </div>
+    </main>
   );
 }
 

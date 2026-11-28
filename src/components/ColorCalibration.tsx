@@ -61,8 +61,8 @@ function PaletteRow({ palette: p, calibrated }: { palette: Palette; calibrated: 
   return (
     <section aria-label={p.title} className="flex flex-col gap-3 rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="relative box-border h-12 w-20 flex-none" style={{ background: p.bg }}>
-          <span className="absolute inset-1 box-border flex items-center justify-center text-[11px] font-bold" style={{ border: `1.5px solid ${p.fg}`, color: p.fg }}>
+        <span role="img" aria-label={`Mẫu: nền ${p.bg}, chữ và khung ${p.fg}`} className="relative box-border h-14 w-24 flex-none" style={{ background: p.bg }}>
+          <span className="absolute inset-1 box-border flex items-center justify-center text-[19px] font-bold leading-none" style={{ border: `1.5px solid ${p.fg}`, color: p.fg }}>
             ĐẠI TÁ
           </span>
         </span>

@@ -616,6 +616,7 @@ function PreviewPane() {
 
   return (
     <main className="flex min-w-0 flex-1 flex-col min-[960px]:min-h-0">
+      <h1 className="sr-only">Soạn từng bảng chức danh</h1>
       <div className="no-print flex flex-wrap items-center gap-4 border-b border-line bg-white px-6 py-3">
         {mica ? (
           <Segmented

@@ -70,6 +70,9 @@ interface State {
   importNotes: { skippedBlank: number; truncated: boolean; total: number };
   selectedIds: string[];
   previewId: string;
+  /** set when a new version of the app has been downloaded; calling it reloads into that version (see src/pwa.ts) */
+  applyUpdate: (() => Promise<void>) | null;
+  setApplyUpdate: (f: (() => Promise<void>) | null) => void;
   /** progress of a PDF being made, null when idle */
   exportProgress: { done: number; total: number } | null;
   tip: boolean;
@@ -174,6 +177,8 @@ export const useStore = create<State>()(
   selectedIds: [],
   previewId: '',
   exportProgress: null,
+  applyUpdate: null,
+  setApplyUpdate: (applyUpdate) => set({ applyUpdate }),
   tip: false,
   copies: 1,
   exportSource: 'editor',

@@ -1,35 +1,98 @@
 # Deploying to Cloudflare Pages
 
-The app is a static site (`dist/` after `npm run build`). Free plan is enough: unlimited bandwidth, 500 builds per month.
-Nothing here can be done by an AI agent: it needs the owner's GitHub and Cloudflare accounts.
+The app is a static site (`dist/` after `npm run build`). The free plan is enough: unlimited bandwidth, 500 builds per month.
+A deploy needs the owner's own GitHub and Cloudflare accounts, so an AI agent cannot do it; this file is the exact procedure.
 
-## Option A — Git integration (recommended, auto-deploys on every push)
-1. Create a GitHub repository (private is fine) and push this repo: `git remote add origin <url>`, `git push -u origin main`.
-   (The local branch is currently `master`; Cloudflare's production branch setting must match whichever branch you push, or rename with `git branch -M main`.)
-2. Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git → pick the repo.
-3. Build settings: framework preset **None**, build command `npm run build`, output directory `dist`, environment variable `NODE_VERSION=22`.
-4. Save and deploy. The site is live at `https://<project-name>.pages.dev`. Every push to the production branch redeploys; other branches get preview URLs.
+Target: **https://bienchucdanh.pages.dev** opens the app directly (the site root is the app, there is no landing page).
 
-## Option B — Direct upload (no Git)
-`npm run build`, then in Cloudflare → Pages → Create → Upload assets, drop the `dist` folder (it contains `_headers`). Repeat for each update.
+## One-time setup (Git integration, recommended: every push deploys by itself)
+
+### 0. Check the build on your machine
+```bash
+npm ci
+npm run typecheck && npm test && npm run build
+npm run e2e          # optional, 1 minute: end-to-end tests in headless Chrome against dist/ with the real headers
+```
+
+### 1. Put the code on GitHub
+1. GitHub → New repository. Name `chuc-danh`, **Private**, leave "Add a README / .gitignore / licence" **unchecked** (the repo already has them).
+2. In the project folder:
+   ```bash
+   git branch -M main                  # the local branch is called master; Cloudflare and GitHub expect main
+   git remote add origin https://github.com/<your-user>/chuc-danh.git
+   git push -u origin main
+   ```
+   `node_modules/` and `dist/` are ignored on purpose; Cloudflare builds them itself.
+
+### 2. Create the Pages project
+1. <https://dash.cloudflare.com> → **Workers & Pages** → **Create** → **Pages** → **Import an existing Git repository** (the wording changes now and then).
+2. **Connect GitHub**, allow Cloudflare to read the `chuc-danh` repository only, select it, **Begin setup**.
+3. Set up builds and deployments:
+   | Field | Value |
+   |---|---|
+   | **Project name** | `bienchucdanh` (this becomes `bienchucdanh.pages.dev`; it cannot be renamed later, only a custom domain can be added) |
+   | **Production branch** | `main` |
+   | **Framework preset** | `None` |
+   | **Build command** | `npm run build` |
+   | **Build output directory** | `dist` |
+   | **Environment variables** | `NODE_VERSION` = `22` (add it for Production, and for Preview if shown) |
+   Leave "Root directory" empty.
+4. **Save and Deploy**. The first build takes 1 to 3 minutes; the log is shown live.
+5. When it says *Success*, open `https://bienchucdanh.pages.dev`.
+
+If the name `bienchucdanh` is already taken (names are shared by everybody on Cloudflare), the form says so or appends letters. Pick another, for example `bienchucdanh-dv`, and use that address everywhere (also in `docs/HUONG-DAN.md`).
+
+### 3. Check the live site (do this once, then after big changes)
+Open the URL in a **private window**.
+1. The app opens straight on the "Từng bảng" screen.
+2. DevTools (F12) → **Console**: no red errors, no `Content-Security-Policy` messages.
+3. DevTools → **Network** → reload: every request goes to `bienchucdanh.pages.dev` (no Google, no other host). Click `index.html` → Headers: `cache-control: no-cache`; click a file under `/assets/`: `cache-control: public, max-age=31536000, immutable`; the security headers (`content-security-policy`, `x-content-type-options`, ...) are present.
+4. DevTools → **Application** → *Manifest* has no errors and *Service Workers* shows the worker as *activated*. The app shows "App đã sẵn sàng: lần sau dùng được cả khi không có mạng".
+5. Make a plate, press **Xuất file** → **Tải PDF**: a PDF is downloaded. Import an Excel file and export it.
+6. Switch the network off (DevTools → Network → *Offline*), reload: the app still opens and exports.
+7. Open it from a second computer and **from the unit's network**: some networks block `*.pages.dev`. If it is blocked, see "Internal server" below.
+
+## Every later update
+```bash
+git add -A && git commit -m "describe the change" && git push
+```
+Cloudflare builds and publishes by itself (1 to 3 minutes). People who already have the app see the box **"Có phiên bản mới của app"** and choose when to update (an open Excel list lives in memory, so the app never reloads on its own). Pushes to other branches get their own preview address and do not touch the live site.
+
+**Roll back:** Cloudflare → the project → **Deployments** → pick an older successful one → **Rollback to this deployment**.
+
+## Without Git (direct upload)
+`npm run build`, then Cloudflare → Workers & Pages → Create → Pages → **Upload assets**, name the project, drop the **contents** of `dist` (it contains `_headers`, `sw.js`, `manifest.webmanifest`). Repeat for each update. A project created this way cannot be switched to Git later.
 
 ## What `public/_headers` does
-Vite copies `public/_headers` into `dist/`; Cloudflare Pages applies it, so no dashboard setting is needed.
-- `/` and `/index.html`: `Cache-Control: no-cache`, so a new deploy shows up on the next reload.
-- `/assets/*`: one year, `immutable` (Vite adds a content hash to every file name there).
-- Security headers on every response: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, and a `Content-Security-Policy` that only allows the site's own origin plus `data:`/`blob:` (fonts the user adds, files generated in the browser).
-- If a later phase needs something the policy blocks (a PDF worker, a WASM module, an inline script) the browser console shows `Content-Security-Policy` errors: extend the policy in `public/_headers`, do not remove it.
+Vite copies it into `dist/`; Cloudflare Pages applies it with no dashboard setting.
+- `/`, `/index.html`, `/sw.js`, `/manifest.webmanifest`: `Cache-Control: no-cache`, so a new deploy and a new service worker are noticed on the next visit.
+- `/assets/*`: one year, `immutable` (every file there has a content hash in its name).
+- Security headers everywhere: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, and a `Content-Security-Policy` that only allows the site's own origin plus `data:` / `blob:` (fonts the user adds, files generated in the browser).
+- If a future feature needs something the policy blocks (an inline script, another origin), the console shows `Content-Security-Policy` errors: extend the policy in `public/_headers`, do not remove it. The end-to-end tests fail on such errors because they run against these headers (`scripts/serve-dist.mjs`).
 
-The same headers should be sent by any other static server (internal server option below).
+## How updates and offline work (service worker)
+- `vite-plugin-pwa` writes `sw.js`: on the first visit it downloads and caches the whole app (about 6 MB: code, lazy chunks, 14 fonts, icons) and takes control of the page right away.
+- Updates use the **prompt** strategy: a new worker installs in the background and waits; the user presses **Cập nhật** (or ignores it). `cleanupOutdatedCaches` removes old files after the switch. The cache is versioned by the file hashes, so there is nothing to bump by hand.
+- Service workers only run on `https://` or `http://localhost`. On a plain `http://` internal server the app still works, only the offline mode and "install as app" are unavailable.
 
-## Custom domain later
-Pages project → Custom domains → Set up a domain. Subdomains can be pointed with a CNAME from any DNS provider; an apex (root) domain needs the DNS zone on Cloudflare. The app needs no code change because all asset URLs are root-relative.
+## Custom domain (later)
+1. Cloudflare → the project → **Custom domains** → **Set up a custom domain** → enter e.g. `bangchucdanh.example.vn` (a subdomain of a domain you own).
+2. If the domain's DNS is on Cloudflare, it adds the record itself. Otherwise create a **CNAME** at your DNS provider: `bangchucdanh` → `bienchucdanh.pages.dev`, then wait for the status to turn *Active* (certificate is issued automatically). A root domain (no subdomain) needs the DNS zone on Cloudflare.
+3. Optional: make the old address redirect to the new one (Cloudflare → Rules → Redirect Rules: hostname equals `bienchucdanh.pages.dev` → `https://bangchucdanh.example.vn`).
+4. Nothing in the code changes: all asset URLs are root-relative (`base: '/'`) and the manifest uses `/`. People who installed the app from the old address keep working there; they would have to install again from the new one.
 
-## Checks after each deploy
-1. Open the URL in a clean browser profile (or a private window). DevTools → Network: every request goes to the site's own origin (fonts are self-hosted), Console: no errors, no `Content-Security-Policy` messages.
-2. Response headers: click `index.html` in Network → Headers: `cache-control: no-cache`; click a file under `/assets/`: `cache-control: public, max-age=31536000, immutable`, plus the security headers.
-3. Open it on another machine, and from the unit network. The unit network may block `*.pages.dev`: if it does, serve the same `dist/` folder from any internal static server (it must be `https://` or `http://localhost` for "Dùng font cài trên máy" to work: browsers only allow the Local Font Access API in a secure context; everything else works over plain `http://`).
-4. Walk through the Phase 2 checks in `docs/PLAN.md` on the live URL: reload keeps settings, quick templates, saved sizes, upload a font.
+## Internal server (if `*.pages.dev` is blocked on the unit's network)
+`dist/` is plain static files. Serve it with any web server (IIS, nginx, Apache, `npx serve dist`) and send the same headers as `public/_headers` (at least the cache rules for `/`, `/index.html`, `/sw.js` and `/manifest.webmanifest`). For offline mode, "install as app" and "Dùng font cài trên máy" the server must use **https** (or be opened as `http://localhost`).
 
-## Local test of the production build (what an agent can do)
-`npm run build` then serve `dist/` with any static server that applies `_headers` (or `npx vite preview`, which ignores it). Headless Chrome against such a server is how Phase 2 was checked, including the CSP.
+## Trying the production build on your machine
+`npm run build && npm run serve:dist` serves `dist/` on <http://localhost:4180> **with** the `_headers` rules and compression (`vite preview` ignores `_headers`, so it can hide a Content-Security-Policy problem).
+
+## Troubleshooting
+| Problem | Likely cause and fix |
+|---|---|
+| Build fails with a message about Node | The `NODE_VERSION=22` variable is missing. Add it under Settings → Variables and secrets, then retry the deployment. |
+| Build fails at `tsc` | A type error. Run `npm run typecheck` locally and fix it; the same command runs on Cloudflare. |
+| Blank page, red errors mentioning `Content-Security-Policy` | The policy blocks something new: see "What `_headers` does". |
+| The live site shows an old version | Normal for up to a few minutes: a returning visitor gets the box "Có phiên bản mới", press **Cập nhật**. Force it: DevTools → Application → Service Workers → Unregister, then reload. |
+| `git push` is rejected | The GitHub repo was created with a README. Either `git pull --rebase origin main` first, or delete the repo and create it empty. |
+| Cloudflare cannot see the repository | GitHub → Settings → Applications → Cloudflare Pages → Configure → add the repository. |

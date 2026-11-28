@@ -2,7 +2,7 @@
 
 Web app thiết kế và in bảng chức danh (mica để bàn, đồng đế gỗ). Chạy hoàn toàn trên trình duyệt, không có server, dữ liệu không rời máy.
 
-Trạng thái: **Phase 5** (ZIP, SVG, PNG, file gửi xưởng, chỉnh màu). Phase 3 và 5 còn chờ in thử và mở thử bằng phần mềm khác, xem `docs/PRINT-TEST.md`. Kế hoạch các phase: `docs/PLAN.md`.
+Trạng thái: **Phase 6** (hoàn thiện: dùng không cần mạng, test tự động, hướng dẫn). Việc còn lại của bạn: deploy lên Cloudflare (`docs/DEPLOY.md`) và in thử / mở thử bằng phần mềm khác (`docs/PRINT-TEST.md`). Kế hoạch các phase: `docs/PLAN.md`.
 
 ## Chạy thử
 
@@ -20,6 +20,8 @@ npm run build        # build ra thư mục dist/
 npm run preview      # chạy thử bản build
 npm test             # unit test (layout, co chữ, khổ giấy, lưu cài đặt, font, kiểm tra chữ thiếu, PDF)
 npm run typecheck
+npm run e2e          # test end-to-end bằng Chrome (build trước, mất khoảng 1 phút)
+npm run serve:dist   # chạy bản build với đúng header của Cloudflare, tại http://localhost:4180
 npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (và ghi lại bảng chữ của từng font)
 ```
 
@@ -56,11 +58,16 @@ npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (v�
   - **Gửi xưởng hoặc nhà in**: PDF vector, chữ chuyển thành đường nét (không chứa font), màu CMYK. Cách đổi màu ghi trong `docs/COLOR.md`.
   - **Trang test màu** (PDF): in ra so với mẫu giấy chuẩn của đơn vị. Người quản lý vào **Chỉnh màu chuẩn** để sửa hai màu của từng bảng màu; lưu trên máy này, áp dụng cho xem trước, in và mọi file; có nút Khôi phục.
 
-Chưa làm: _(Phase 6)_ chạy offline, hướng dẫn sử dụng, deploy, màu CMYK và chữ chuyển thành nét, trang test màu.
+- **Phase 6:** dùng được khi không có mạng và cài như ứng dụng (báo khi có bản mới, người dùng tự chọn lúc cập nhật); màn hình báo lỗi thân thiện; danh sách Excel dài được hiện từng trang; kiểm tra khả năng truy cập (Lighthouse 100); bộ test tự động end-to-end; hướng dẫn cho người dùng `docs/HUONG-DAN.md`.
+
+Chưa làm: _(các việc ngoài code)_ deploy lên Cloudflare, in thử, màu CMYK và chữ chuyển thành nét, trang test màu.
 
 ## Tài liệu
 
 - `AGENTS.md`: quy ước cho AI agent (tiếng Anh).
 - `docs/SPEC.md`: yêu cầu đã chốt.
 - `docs/PLAN.md`: các phase và checkpoint.
-- `docs/DEPLOY.md`: deploy lên Cloudflare Pages.
+- `docs/HUONG-DAN.md`: hướng dẫn sử dụng cho người dùng.
+- `docs/DEPLOY.md`: deploy lên Cloudflare Pages từng bước.
+- `docs/PRINT-TEST.md`: các phép thử cần làm bằng máy in và phần mềm khác.
+- `docs/COLOR.md`: cách xử lý màu và đổi RGB sang CMYK.

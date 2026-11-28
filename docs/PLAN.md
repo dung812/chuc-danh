@@ -11,7 +11,7 @@ Read `docs/SPEC.md` first (locked requirements) and `AGENTS.md` (conventions).
 | 3 | PDF and printing | **CODE DONE, physical print test waits for the owner (`docs/PRINT-TEST.md`).** Real PDF (1 mặt / gập đôi / 2 trang), "In ngay" |
 | 4 | Excel import | **DONE.** Real .xlsx / .csv import, copies per person, merged PDF of the whole list |
 | 5 | Other formats + colour accuracy | **CODE DONE, opening in Adobe / Inkscape / Corel and the real colour test wait for the owner (`docs/PRINT-TEST.md`, tests 6-10).** ZIP / SVG / PNG, CMYK + outline for workshops, colour test page and per-unit calibration |
-| 6 | Hardening + release | Offline/PWA, tests, user guide, final deploy, custom-domain instructions |
+| 6 | Hardening + release | **CODE DONE, waiting for the owner to deploy (`docs/DEPLOY.md`) and for the "never seen the app" test.** Offline/PWA, e2e tests, user guide, error screen, deploy and custom-domain instructions |
 
 **Deployment (owner decision):** the GitHub + Cloudflare Pages connection is postponed to Phase 6, after the whole app is built. Until then the app is only run locally (`npm run dev`, or `npm run build` + a static server). `public/_headers` and `docs/DEPLOY.md` are ready, so the first deploy in Phase 6 is a configuration step, not a code change. Risks accepted by postponing: nobody outside the dev machine sees interim versions; problems that only show on the real host (the unit network blocking `*.pages.dev`, the CSP on the real response headers, `https` needed for "Dùng font cài trên máy") are found late. Phase 6 therefore starts with the deploy, before PWA and hardening.
 
@@ -88,19 +88,21 @@ Checkpoints:
 - [x] CMYK PDF reports DeviceCMYK colours (only `k`/`K` operators, no rg/RG); values documented in `docs/COLOR.md`.
 - [x] Calibrated colours persist after reload and apply to preview and all exports (PDF, CMYK PDF, SVG, test page); reset works (one palette and all).
 
-## Phase 6 — Hardening and release
+## Phase 6 — Hardening and release (code done; the deploy itself is the owner's)
+Done: PWA with a prompt-style update (`vite-plugin-pwa`, `src/pwa.ts`, `UpdateBanner`; the worker is registered after load and idle so its 6 MB precache does not compete with the page; `clientsClaim` so the first visit is already offline-capable; sw.js is not minified because terser needs a global `crypto` that Node 18 workers lack); error boundary with a Vietnamese screen; Import/Export screens lazy-loaded and a static header shell in `index.html` for a fast first paint; Import table paged after 200 rows; accessibility fixes found by axe (one h1 per screen, `<main>` on Import, rows no longer nested interactive controls, contrast of the colour sample); Playwright suite in `e2e/` (58 tests: editor, export, import, offline, accessibility with axe on every screen, error screen) run against `dist/` served with the real headers and gzip (`scripts/serve-dist.mjs`); `docs/HUONG-DAN.md` (user guide with screenshots) and a complete `docs/DEPLOY.md` for `bienchucdanh.pages.dev`.
+
 1. Offline/PWA (`vite-plugin-pwa`): cache app shell and fonts; update prompt; installable; works with no network after first load. Keep it from breaking updates (versioned cache, `skipWaiting` strategy decided and documented).
 2. Tests: Playwright end-to-end for the core flows (create plate → PDF; import Excel → merged PDF; font upload; persistence), run in CI-friendly headless mode. Add a minimal GitHub Actions workflow only if the user asks.
 3. Performance: lazy-load heavy code, check first-load size, long-list rendering (virtualise or paginate the import table above ~200 rows).
 4. Accessibility pass (keyboard, focus order, contrast, labels) and error boundaries with a friendly Vietnamese message.
 5. One-page Vietnamese user guide (`docs/HUONG-DAN.md`): how to make a plate, import Excel, print at 100%, what to do when the colour looks off. Short, screenshot-based, for non-IT staff.
-6. **First deploy (moved here from Phase 2; do it FIRST in this phase, before PWA work):** owner connects GitHub + Cloudflare Pages following `docs/DEPLOY.md`; then check the live URL (no request outside the origin, no CSP errors, headers, fonts, PDF download, "Dùng font cài trên máy" over https, reachable from the unit network). Then final deploy and custom-domain instructions in `docs/DEPLOY.md` (add domain in Cloudflare Pages; DNS notes; redirect `*.pages.dev` to the custom domain).
+6. **First deploy (moved here from Phase 2; the owner does it with `docs/DEPLOY.md` step by step):** owner connects GitHub + Cloudflare Pages following `docs/DEPLOY.md`; then check the live URL (no request outside the origin, no CSP errors, headers, fonts, PDF download, "Dùng font cài trên máy" over https, reachable from the unit network). Then final deploy and custom-domain instructions in `docs/DEPLOY.md` (add domain in Cloudflare Pages; DNS notes; redirect `*.pages.dev` to the custom domain).
 
 Checkpoints:
-- [ ] Airplane-mode test: after one online visit the app opens, edits and exports offline.
-- [ ] E2E suite green; no console errors in normal flows.
-- [ ] Lighthouse (desktop): performance ≥ 90, accessibility ≥ 95.
-- [ ] A person who has never seen the app can make and print a plate using only `HUONG-DAN.md`.
+- [x] Airplane-mode test: after one online visit the app opens, edits and exports offline (`e2e/pwa.spec.ts`: network off, reload, edit, PDF, PNG, Excel import, merged PDF).
+- [x] E2E suite green; no console errors in normal flows (every test fails on a console error, a CSP violation, or a request that leaves the app origin).
+- [~] Lighthouse (desktop): accessibility 100, best practices 100, SEO 100; performance 89 to 96 over 5 local runs (median 95; real first paint 0.18 s, LCP 0.3 s; the lab score swings because Lighthouse simulates the throttling). Re-measure on the live URL after the first deploy.
+- [ ] **Owner step:** a person who has never seen the app can make and print a plate using only `HUONG-DAN.md`.
 
 ## Open questions to ask the user when relevant (do not guess)
 - Real size of the small plate and the unit's full list of standard sizes (Phase 2, when saving sizes).
