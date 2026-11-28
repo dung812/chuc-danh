@@ -14,6 +14,9 @@ async function scan(page: Page, where: string) {
 test.describe('accessibility (axe)', () => {
   test('editor: 3 lines, 1 line with the template editor, bronze', async ({ page }) => {
     await scan(page, 'editor');
+    await page.getByRole('button', { name: /Tự chọn màu nền/ }).click();
+    await scan(page, 'editor, Mica with free colours');
+    await page.getByRole('button', { name: /Chuẩn · đỏ, vàng/ }).click();
     await page.getByRole('button', { name: '1 dòng' }).click();
     await page.getByRole('button', { name: 'Sửa danh sách' }).click();
     await scan(page, 'editor, 1 line, templates being edited');

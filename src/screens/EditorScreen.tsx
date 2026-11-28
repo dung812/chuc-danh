@@ -14,7 +14,8 @@ import {
 } from "../components/ui";
 import { FONT_GROUPS, FONTS, type FontDef, type FontGroup } from "../lib/fonts";
 import { useLayoutState } from "../lib/measure";
-import { BRONZE_BG_SWATCHES, BRONZE_TEXT_SWATCHES } from "../lib/palettes";
+import { contrastRatio } from "../lib/color";
+import { FREE_BG_SWATCHES, FREE_TEXT_SWATCHES } from "../lib/palettes";
 import { usePalettes } from "../lib/usePalettes";
 import {
   checkCmInput,
@@ -75,7 +76,7 @@ function TypeSection() {
         {btn(
           "mica",
           "Mica để bàn",
-          "Mẫu tiêu chuẩn, in giấy hoặc decal. Bảng màu cố định.",
+          "Mẫu tiêu chuẩn, in giấy hoặc decal. Chọn bảng màu có sẵn hoặc tự chọn màu.",
         )}
         {btn(
           "bronze",
@@ -421,10 +422,12 @@ function ColorSection() {
       <SectionTitle>4 · Màu sắc</SectionTitle>
       {style.type === "mica" ? (
         <div className="flex flex-col gap-2.5">
-          <div className="flex items-center gap-2 rounded-lg bg-page px-3 py-2 text-[12px] text-ink3">
-            <LockIcon size={14} stroke="#4A463F" />
-            {calibrated ? "Bảng màu chuẩn đã chỉnh theo máy in của đơn vị. Viền lấy theo màu chữ." : "Bảng màu chuẩn, không chỉnh tự do. Viền lấy theo màu chữ."}
-          </div>
+          {style.paletteId !== "custom" && (
+            <div className="flex items-center gap-2 rounded-lg bg-page px-3 py-2 text-[12px] text-ink3">
+              <LockIcon size={14} stroke="#4A463F" />
+              {calibrated ? "Bảng màu chuẩn đã chỉnh theo máy in của đơn vị. Viền lấy theo màu chữ." : "Bảng màu chuẩn. Viền lấy theo màu chữ."} Cần màu khác thì chọn "Tuỳ chỉnh".
+            </div>
+          )}
           {palettes.map((p) => {
             const on = style.paletteId === p.id;
             return (
@@ -443,7 +446,7 @@ function ColorSection() {
                   style={{ background: p.bg }}
                 >
                   <span
-                    className="absolute inset-1 box-border flex items-center justify-center text-[12px]"
+                    className="absolute inset-1 box-border flex items-center justify-center text-[19px] font-bold leading-none"
                     style={{
                       border: `1.5px solid ${p.fg}`,
                       color: p.fg,
@@ -462,38 +465,92 @@ function ColorSection() {
               </button>
             );
           })}
+          <button
+            type="button"
+            aria-pressed={style.paletteId === "custom"}
+            onClick={() => patch({ paletteId: "custom" })}
+            className={cx(
+              "flex items-center gap-3 rounded-[10px] px-3 py-2.5",
+              choiceClass(style.paletteId === "custom"),
+            )}
+          >
+            <span
+              className="relative box-border h-10 w-16 flex-none"
+              style={{ background: style.bgColor }}
+            >
+              <span
+                className="absolute inset-1 box-border flex items-center justify-center text-[19px] font-bold leading-none"
+                style={{
+                  border: `1.5px solid ${style.frameLinked ? style.textColor : style.frameColor}`,
+                  color: style.textColor,
+                  fontFamily: "Anton, Impact, sans-serif",
+                }}
+              >
+                ĐẠI TÁ
+              </span>
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-[13px] font-bold">Tuỳ chỉnh</span>
+              <span className="text-[12px] font-normal text-ink3">
+                Tự chọn màu nền, màu chữ và màu khung
+              </span>
+            </span>
+          </button>
+          {style.paletteId === "custom" && <FreeColors />}
         </div>
       ) : (
-        <div className="flex flex-col gap-3.5">
-          <SwatchRow
-            title="Màu chữ"
-            value={style.textColor}
-            list={BRONZE_TEXT_SWATCHES}
-            onPick={(textColor) => patch({ textColor })}
-          />
-          {!style.frameLinked && (
-            <SwatchRow
-              title="Màu khung"
-              value={style.frameColor}
-              list={BRONZE_TEXT_SWATCHES}
-              onPick={(frameColor) => patch({ frameColor })}
-            />
-          )}
-          <SwatchRow
-            title="Màu nền"
-            value={style.bgColor}
-            list={BRONZE_BG_SWATCHES}
-            onPick={(bgColor) => patch({ bgColor })}
-          />
-          <Check
-            checked={style.frameLinked}
-            onChange={() => patch({ frameLinked: !style.frameLinked })}
-          >
-            Khung cùng màu chữ
-          </Check>
-        </div>
+        <FreeColors />
       )}
     </section>
+  );
+}
+
+/** Text, frame and background colours chosen freely (bronze plates and Mica "Tuỳ chỉnh"). */
+function FreeColors() {
+  const style = useStore((s) => s.style);
+  const patch = useStore((s) => s.patchStyle);
+  const low = contrastRatio(style.textColor, style.bgColor) < 3;
+  const lowFrame =
+    !style.frameLinked && contrastRatio(style.frameColor, style.bgColor) < 3;
+  return (
+    <div className="flex flex-col gap-3.5">
+      <SwatchRow
+        title="Màu chữ"
+        value={style.textColor}
+        list={FREE_TEXT_SWATCHES}
+        onPick={(textColor) => patch({ textColor })}
+      />
+      {!style.frameLinked && (
+        <SwatchRow
+          title="Màu khung"
+          value={style.frameColor}
+          list={FREE_TEXT_SWATCHES}
+          onPick={(frameColor) => patch({ frameColor })}
+        />
+      )}
+      <SwatchRow
+        title="Màu nền"
+        value={style.bgColor}
+        list={FREE_BG_SWATCHES}
+        onPick={(bgColor) => patch({ bgColor })}
+      />
+      <Check
+        checked={style.frameLinked}
+        onChange={() => patch({ frameLinked: !style.frameLinked })}
+      >
+        Khung cùng màu chữ
+      </Check>
+      {(low || lowFrame) && (
+        <p
+          role="status"
+          className="m-0 rounded-lg bg-warn-bg px-3 py-2 text-[12px] leading-normal text-warn-fg"
+        >
+          {low
+            ? "Màu chữ và màu nền gần giống nhau, khi in sẽ khó đọc. Nên chọn màu tương phản hơn."
+            : "Màu khung và màu nền gần giống nhau, khung sẽ khó thấy."}
+        </p>
+      )}
+    </div>
   );
 }
 

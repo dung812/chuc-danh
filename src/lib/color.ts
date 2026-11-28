@@ -8,6 +8,19 @@ export function parseHex(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** WCAG contrast ratio of two colours, 1 (identical) to 21 (black on white). */
+export function contrastRatio(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const [r, g, bl] = parseHex(hex).map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 /** Normalises "#e10f1a", "E10F1A" or "#abc" to "#E10F1A"; null when it is not a colour. */
 export function normalizeHex(text: string): string | null {
   let t = text.trim().replace(/^#/, '');

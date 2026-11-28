@@ -5,7 +5,7 @@ import { downloadExport, downloadTestPage, printNow } from '../lib/actions';
 import { effectiveMode, safeFileName } from '../lib/export';
 import { pixelsFor } from '../lib/files/png';
 import { getFont } from '../lib/fonts';
-import { getPalette } from '../lib/palettes';
+import { paletteOf } from '../lib/palettes';
 import { computeSheet, pagesPerCopy, sheetMargin, sheetPaper } from '../lib/sheet';
 import { cmText, PRESETS, plateSizeMm } from '../lib/size';
 import { useStore, type ExportFormat } from '../store';
@@ -60,7 +60,7 @@ export function ExportScreen() {
       setBusy(false);
     }
   };
-  const typeLine = style.type === 'mica' ? `Mica · ${getPalette(style.paletteId).title.replace(' · ', ' ')}` : 'Đồng đế gỗ';
+  const typeLine = style.type === 'mica' ? `Mica · ${style.paletteId === 'custom' ? 'màu tuỳ chỉnh' : paletteOf(style).title.replace(' · ', ' ')}` : 'Đồng đế gỗ';
   const sizeLabel = style.presetId === 'custom' ? `${cmText(w)} × ${cmText(h)} cm` : PRESETS.find((x) => x.id === style.presetId)!.label.replace(' *', '');
   const canPrint = ex.format === 'pdf' && !shop;
   const pngSize = (() => {

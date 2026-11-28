@@ -60,9 +60,17 @@ describe('persistence', () => {
     expect(sanitize({ quickTemplates: ['A', 'A', 7, '  b  ', ''] }).quickTemplates).toEqual(['A', 'b']);
   });
   it('migrate validates data from any older version', () => {
-    expect(STORAGE_VERSION).toBe(2);
+    expect(STORAGE_VERSION).toBe(3);
     expect(migrate({ style: { fontId: 'times' } }, 0).style.fontId).toBe('times');
     expect(migrate('broken', 0)).toEqual(defaultPersisted());
+  });
+  it('version 3 remembers a Mica plate with free colours; an unknown palette falls back to the default', () => {
+    const saved = { style: { type: 'mica', paletteId: 'custom', bgColor: '#1F5A32', textColor: '#FFFFFF' } };
+    const m = migrate(saved, 2).style;
+    expect([m.type, m.paletteId, m.bgColor, m.textColor]).toEqual(['mica', 'custom', '#1F5A32', '#FFFFFF']);
+    expect(sanitize({ style: { paletteId: 'purple' } }).style.paletteId).toBe('std');
+    // data saved before version 3 (locked palette) opens unchanged
+    expect(migrate({ style: { paletteId: 'blue' } }, 2).style.paletteId).toBe('blue');
   });
 });
 

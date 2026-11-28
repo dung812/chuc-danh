@@ -135,6 +135,15 @@ describe('PDF output', () => {
     expect(text).toContain(`${(0x14 / 255).toFixed(3).replace(/0+$/, '')}`); // 0.078: blue palette #14357A
     expect(text).toMatch(/rg/);
   });
+  it('draws the free colours of a Mica plate with "custom" colours (RGB and CMYK)', async () => {
+    const style = { paletteId: 'custom' as const, bgColor: '#1F5A32', textColor: '#FFFFFF', frameLinked: true };
+    const rgb = (await rects(await renderPdf(job({ style }), files))).text;
+    expect(rgb).toMatch(/0\.1215\d* 0\.3529\d* 0\.1960\d* rg/); // #1F5A32 as RGB fractions
+    expect(rgb).not.toMatch(/0\.8823\d* 0\.0588\d* 0\.1019\d* rg/); // not the standard red #E10F1A
+    const cmyk = (await rects(await renderPdf({ ...job({ style }), color: 'cmyk' }, files))).text;
+    expect(cmyk).toMatch(/ k\n/);
+    expect(cmyk).not.toMatch(/ rg\n/);
+  });
   it('sets title and producer without personal data', async () => {
     const doc = await PDFDocument.load(await renderPdf({ ...job(), title: 'Hội nghị' }, files), { updateMetadata: false });
     expect(doc.getTitle()).toBe('Hội nghị');

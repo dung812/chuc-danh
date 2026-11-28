@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { computeLayout, missingField, splitBalanced } from './layout';
+import { contrastRatio } from './color';
+import { effectiveMode } from './export';
 import { FONTS } from './fonts';
+import { usesFreeColors } from './palettes';
 import { choosePaper, plateSizeMm } from './size';
 import type { PlateStyle } from './types';
 
@@ -84,6 +87,29 @@ describe('colours', () => {
   it('bronze can use a separate frame colour', () => {
     const l = computeLayout({ ...base, type: 'bronze', frameLinked: false, frameColor: '#FFFFFF' }, short);
     expect([l.bg, l.textColor, l.frameColor]).toEqual(['#7A1417', '#D6AE3A', '#FFFFFF']);
+  });
+  it('mica "custom" takes the free colours of the style instead of a palette', () => {
+    const style: PlateStyle = { ...base, paletteId: 'custom', bgColor: '#1F5A32', textColor: '#FFFFFF', frameLinked: false, frameColor: '#FFE500' };
+    expect(usesFreeColors(style)).toBe(true);
+    const l = computeLayout(style, short);
+    expect([l.bg, l.textColor, l.frameColor]).toEqual(['#1F5A32', '#FFFFFF', '#FFE500']);
+    // frame follows the text when linked
+    expect(computeLayout({ ...style, frameLinked: true }, short).frameColor).toBe('#FFFFFF');
+  });
+  it('mica "custom" keeps the Mica print modes', () => {
+    const style: PlateStyle = { ...base, paletteId: 'custom', mode: 'fold' };
+    expect(effectiveMode(style)).toBe('fold');
+    expect(effectiveMode({ ...style, type: 'bronze' })).toBe('single');
+  });
+  it('locked palettes ignore the free colours', () => {
+    expect(usesFreeColors(base)).toBe(false);
+    expect(computeLayout({ ...base, bgColor: '#000000' }, short).bg).toBe('#E10F1A');
+  });
+  it('measures the contrast of two colours', () => {
+    expect(contrastRatio('#000000', '#FFFFFF')).toBeCloseTo(21, 0);
+    expect(contrastRatio('#FFFFFF', '#FFFFFF')).toBeCloseTo(1, 5);
+    expect(contrastRatio('#E10F1A', '#FFE500')).toBeGreaterThan(3); // the standard plate must not trigger the warning
+    expect(contrastRatio('#7A1417', '#8A2427')).toBeLessThan(3);
   });
 });
 

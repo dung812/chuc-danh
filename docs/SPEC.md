@@ -19,7 +19,7 @@ stop and report it (in Vietnamese) instead of silently deviating.
 - Quick 1-line templates for conferences (see Phase 2): some built-in boards (BAN TỔ CHỨC, BAN CHÍNH TRỊ, BAN THAM MƯU, ...) plus ĐẠI BIỂU, KHÁCH MỜI, CHỦ TỌA, THƯ KÝ. There are many different "ban", so the list is editable and the user can always type freely.
 
 ## 3. Plate types
-1. **Mica để bàn** (standard, most common). Locked palettes, no free colour picking, frame colour = text colour.
+1. **Mica để bàn** (standard, most common). Three built-in palettes (frame colour = text colour) plus a fourth choice **"Tuỳ chỉnh"** with free text / frame / background colours, so other services (e.g. Công an) and civil offices can use their own colours. *(Changed after the first user feedback, 2026-11: Mica used to be locked to the three palettes.)* Print modes (§7) stay available with custom colours.
    - Chuẩn: red background `#E10F1A`, yellow text/frame `#FFE500`
    - Hội nghị xanh dương: `#14357A` background, white text/frame
    - Hội nghị xanh lá: `#1F5A32` background, yellow text/frame
@@ -83,7 +83,7 @@ stop and report it (in Vietnamese) instead of silently deviating.
 - Browsers cannot list printers; do not pretend to.
 
 ## 10. Persistence (local only, no config import/export)
-- Remember the last used settings (type, size, font, palette, mode) and reopen with them.
+- Remember the last used settings (type, size, font, palette or custom colours, mode) and reopen with them.
 - Saved custom sizes, editable list of quick templates.
 - Calibrated palette colours (Phase 5) are stored on the machine of the person who calibrated.
 - Explicitly NOT wanted: exporting/importing config files, drag-reorder rows, rank/title autocomplete, login, server storage. Keep the military users' workflow simple.

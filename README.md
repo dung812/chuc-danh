@@ -28,7 +28,7 @@ npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (v�
 ## Đã có
 
 - 3 màn hình: Từng bảng, Nhập từ Excel, Xuất file, theo design đã chốt.
-- Xem trước biển theo đúng tỉ lệ mm: Mica (3 bảng màu cố định) và Đồng đế gỗ (chỉnh màu tự do), 3 dòng hoặc 1 dòng, chế độ in 1 mặt, Gập đôi, 2 trang (dán).
+- Xem trước biển theo đúng tỉ lệ mm: Mica (3 bảng màu có sẵn hoặc màu tuỳ chỉnh) và Đồng đế gỗ (chỉnh màu tự do), 3 dòng hoặc 1 dòng, chế độ in 1 mặt, Gập đôi, 2 trang (dán).
 - Tự co chữ vừa khung bằng cách đo chữ thật, có chip báo ("Chức vụ co còn 83%", "xuống 2 dòng").
 - 14 font tự đóng gói (không tải từ Google), đều đủ dấu tiếng Việt.
 - **Phase 2:**

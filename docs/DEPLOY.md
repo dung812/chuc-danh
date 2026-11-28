@@ -3,7 +3,7 @@
 The app is a static site (`dist/` after `npm run build`). The free plan is enough: unlimited bandwidth, 500 builds per month.
 A deploy needs the owner's own GitHub and Cloudflare accounts, so an AI agent cannot do it; this file is the exact procedure.
 
-Target: **https://bienchucdanh.pages.dev** opens the app directly (the site root is the app, there is no landing page).
+Target: **https://bienchucdanh.knguyn16.workers.dev/** opens the app directly (the site root is the app, there is no landing page).
 
 ## One-time setup (Git integration, recommended: every push deploys by itself)
 
@@ -38,7 +38,7 @@ npm run e2e          # optional, 1 minute: end-to-end tests in headless Chrome a
    | **Environment variables** | `NODE_VERSION` = `22` (add it for Production, and for Preview if shown) |
    Leave "Root directory" empty.
 4. **Save and Deploy**. The first build takes 1 to 3 minutes; the log is shown live.
-5. When it says *Success*, open `https://bienchucdanh.pages.dev`.
+5. When it says *Success*, open `https://bienchucdanh.knguyn16.workers.dev/`.
 
 If the name `bienchucdanh` is already taken (names are shared by everybody on Cloudflare), the form says so or appends letters. Pick another, for example `bienchucdanh-dv`, and use that address everywhere (also in `docs/HUONG-DAN.md`).
 

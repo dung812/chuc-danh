@@ -1,6 +1,6 @@
 import { getFont, type FontDef } from './fonts';
 import { missingGlyphs } from './glyphs';
-import { getPalette } from './palettes';
+import { paletteOf, usesFreeColors } from './palettes';
 import { plateSizeMm } from './size';
 import type { FitNote, PlateContent, PlateStyle } from './types';
 
@@ -123,11 +123,11 @@ function fitLine(
 export function computeLayout(style: PlateStyle, content: PlateContent, measurer: TextMeasurer = estimateMeasurer): PlateLayout {
   const { w, h } = plateSizeMm(style);
   const font = getFont(style.fontId);
-  const mica = style.type === 'mica';
-  const pal = getPalette(style.paletteId);
-  const bg = mica ? pal.bg : style.bgColor;
-  const textColor = mica ? pal.fg : style.textColor;
-  const frameColor = mica ? textColor : style.frameLinked ? style.textColor : style.frameColor;
+  const free = usesFreeColors(style);
+  const pal = paletteOf(style);
+  const bg = free ? style.bgColor : pal.bg;
+  const textColor = free ? style.textColor : pal.fg;
+  const frameColor = free ? (style.frameLinked ? style.textColor : style.frameColor) : textColor;
 
   // NFC: Excel / Mac text may arrive with separate tone marks; the font and the glyph check expect composed letters
   const T = (s: string) => (style.upper ? upperVi(s || '') : s || '').normalize('NFC');

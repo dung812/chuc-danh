@@ -1,6 +1,8 @@
 export type PlateType = 'mica' | 'bronze';
 export type PrintMode = 'single' | 'fold' | 'double';
 export type PaletteId = 'std' | 'blue' | 'green';
+/** A Mica plate uses one of the locked palettes or the free colours ('custom', same fields as the bronze plate). */
+export type PaletteChoice = PaletteId | 'custom';
 export type PresetId = 'L' | 'S' | 'custom';
 
 /** Everything that decides how a plate looks (shared by editor, import and export). */
@@ -9,13 +11,13 @@ export interface PlateStyle {
   lines: 1 | 3;
   mode: PrintMode;
   fontId: string;
-  paletteId: PaletteId; // mica only
+  paletteId: PaletteChoice; // mica only
   presetId: PresetId;
   customW: string; // cm as typed, may contain a comma
   customH: string;
   upper: boolean;
   autofit: boolean;
-  // bronze only (free colours)
+  // free colours: always used by bronze, and by mica when paletteId is 'custom'
   textColor: string;
   frameColor: string;
   bgColor: string;

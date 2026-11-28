@@ -9,7 +9,7 @@ import { getFont } from '../lib/fonts';
 import { computeLayout, missingField } from '../lib/layout';
 import { MAX_COPIES } from '../lib/limits';
 import { canvasMeasurer, useFontsReady, useLayout } from '../lib/measure';
-import { getPalette } from '../lib/palettes';
+import { paletteOf, usesFreeColors } from '../lib/palettes';
 import { pagesPerCopy, sheetPaper } from '../lib/sheet';
 import { cmText, PRESETS, plateSizeMm } from '../lib/size';
 import type { NoteLevel, Person, PlateStyle } from '../lib/types';
@@ -84,7 +84,7 @@ export function ImportScreen() {
   const mode = effectiveMode(style);
   const layout = useLayout(style, preview ? contentOf(preview) : { rank: '', name: '', role: '', single: '' });
   const paper = sheetPaper(w, h, mode, exportOptions);
-  const pal = getPalette(style.paletteId);
+  const pal = paletteOf(style);
   const sizeLabel = style.presetId === 'custom' ? `${cmText(w)} × ${cmText(h)} cm` : PRESETS.find((x) => x.id === style.presetId)!.label.replace(' *', '');
   const modeName = mode === 'fold' ? 'Gập đôi' : mode === 'double' ? '2 trang (dán)' : '1 mặt';
   const pages = selected.reduce((n, p) => n + p.copies * pagesPerCopy(mode), 0);
@@ -412,7 +412,7 @@ export function ImportScreen() {
             <dd className="m-0 flex items-center justify-end gap-2 font-semibold">
               <span aria-hidden="true" className="size-4 rounded-full border border-field" style={{ background: layout.textColor }} />
               <span aria-hidden="true" className="size-4 rounded-full border border-field" style={{ background: layout.bg }} />
-              {style.type === 'mica' ? pal.title.split(' · ')[0] : 'Tuỳ chỉnh'}
+              {usesFreeColors(style) ? 'Tuỳ chỉnh' : pal.title.split(' · ')[0]}
             </dd>
             <dt className="text-muted">Font</dt>
             <dd className="m-0 text-right font-semibold">

@@ -2,7 +2,7 @@
 
 App giúp làm và in **bảng chức danh** (bảng tên – cấp bậc – chức vụ) cho hội nghị, đại biểu, lãnh đạo. Thay cho việc dựng từng biển trong CorelDRAW: bạn gõ chữ, app tự co chữ vừa khung, rồi in hoặc xuất file.
 
-- **Địa chỉ dùng app:** <https://bienchucdanh.pages.dev>
+- **Địa chỉ dùng app:** <https://bienchucdanh.knguyn16.workers.dev/>
 - **Không cần cài đặt, không cần tài khoản.** Mở trình duyệt và dùng.
 - **Dữ liệu ở lại trên máy bạn.** Tên, chức vụ, file Excel không bị gửi lên mạng.
 - Dùng tốt nhất trên máy tính với **Google Chrome** hoặc **Microsoft Edge**.
@@ -26,7 +26,7 @@ App giúp làm và in **bảng chức danh** (bảng tên – cấp bậc – ch
 
 ## 1. Bắt đầu nhanh: làm một biển trong 1 phút
 
-1. Mở <https://bienchucdanh.pages.dev>. App mở ở màn hình **Từng bảng**.
+1. Mở <https://bienchucdanh.knguyn16.workers.dev/>. App mở ở màn hình **Từng bảng**.
 2. Ở cột bên trái, mục **1 · Nội dung**, gõ **Cấp bậc**, **Họ và tên**, **Chức vụ**. Biển bên phải đổi theo ngay.
 3. Chọn kích thước (mục 3) và bảng màu (mục 4) nếu cần. Mặc định là biển **Lớn 24 × 12,5 cm**, nền đỏ chữ vàng.
 4. Bấm **In ngay** ở góc dưới bên phải, hoặc **Xuất file** để tải PDF.
@@ -42,7 +42,7 @@ App giúp làm và in **bảng chức danh** (bảng tên – cấp bậc – ch
 Thanh trên cùng có 3 tab: **Từng bảng** (làm 1 biển), **Nhập từ Excel** (làm cả danh sách), **Xuất file** (tải file hoặc in).
 
 ### Loại biển
-- **Mica để bàn** – biển tiêu chuẩn, in giấy hoặc decal rồi lồng vào đế mica. Có 3 bảng màu cố định (không chỉnh tự do).
+- **Mica để bàn** – biển tiêu chuẩn, in giấy hoặc decal rồi lồng vào đế mica. Có 3 bảng màu có sẵn, hoặc chọn **Tuỳ chỉnh** để tự chọn màu (dùng cho đơn vị, ngành khác như Công an hay cơ quan dân sự).
 - **Đồng đế gỗ** – biển cho chỉ huy, lãnh đạo cấp cao. Chỉnh màu tự do, thường xuất file gửi xưởng. Biển đồng luôn là một mặt.
 
 ### 1 · Nội dung
@@ -72,7 +72,8 @@ Muốn thêm hoặc bớt: bấm **Sửa danh sách**, gõ tên mẫu mới rồ
 - Dòng "Mỗi bảng ... · giấy cần dùng: A4 ngang" dưới biển cho biết loại giấy phù hợp.
 
 ### 4 · Màu sắc
-- **Mica:** chọn 1 trong 3 bảng màu: **Chuẩn** (nền đỏ, chữ và khung vàng), **Hội nghị xanh dương** (nền xanh, chữ trắng), **Hội nghị xanh lá** (nền xanh quân phục, chữ vàng). Khung luôn cùng màu chữ.
+- **Mica:** chọn 1 trong 3 bảng màu: **Chuẩn** (nền đỏ, chữ và khung vàng), **Hội nghị xanh dương** (nền xanh, chữ trắng), **Hội nghị xanh lá** (nền xanh quân phục, chữ vàng). Ở 3 bảng màu này khung luôn cùng màu chữ.
+- **Mica, mục Tuỳ chỉnh:** bấm **Tuỳ chỉnh** (dưới 3 bảng màu), rồi chọn **Màu chữ**, **Màu nền** và (bỏ chọn "Khung cùng màu chữ") **Màu khung** như biển đồng. Biển Mica tuỳ chỉnh vẫn có đủ chế độ **1 mặt, Gập đôi, 2 trang (dán)**. Nếu màu chữ và màu nền quá gần nhau, app báo "khó đọc". Màu in thật có thể lệch so với màn hình: nên in thử 1 tờ.
 - **Đồng đế gỗ:** chọn **Màu chữ**, **Màu nền**, và (bỏ chọn "Khung cùng màu chữ") **Màu khung** từ các ô màu có sẵn hoặc ô chọn màu bất kỳ. Màu trên màn hình chỉ là mô phỏng, màu thật do xưởng sơn và ăn mòn.
 
 ### Chế độ in (phía trên biển, chỉ cho Mica)
@@ -251,7 +252,7 @@ Muốn xoá hết những gì app đã nhớ: trong Chrome/Edge vào **Cài đ�
 
 | Nhóm | Tính năng |
 |---|---|
-| **Loại biển** | Mica để bàn (3 bảng màu cố định); Đồng đế gỗ (màu tự do). |
+| **Loại biển** | Mica để bàn (3 bảng màu có sẵn hoặc Tuỳ chỉnh); Đồng đế gỗ (màu tự do). |
 | **Nội dung** | 3 dòng hoặc 1 dòng; tự IN HOA đúng dấu tiếng Việt; tự co chữ vừa khung; chức vụ dài tự xuống 2 dòng; mẫu nhanh có thể sửa. |
 | **Font** | 14 font có sẵn đủ dấu tiếng Việt; tải font .ttf/.otf; dùng font cài trên máy; cảnh báo thiếu chữ, thiếu dấu, font cấm nhúng. |
 | **Kích thước** | Lớn 24 × 12,5 cm; Nhỏ 15 × 9 cm (ước lượng); tuỳ chỉnh theo cm; lưu và đặt tên kích thước. |

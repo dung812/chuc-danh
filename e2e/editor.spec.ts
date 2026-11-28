@@ -39,6 +39,40 @@ test.describe('remembering settings', () => {
   });
 });
 
+test.describe('free colours on a Mica plate', () => {
+  const bgFill = (page: Page) => page.locator('svg[role=img] rect').first().getAttribute('fill');
+  const textFill = (page: Page) => page.locator('svg[role=img] text').first().getAttribute('fill');
+
+  test('"Tuỳ chỉnh" lets the user pick colours, keeps the print modes, and is remembered', async ({ page }) => {
+    expect(await bgFill(page)).toBe('#E10F1A'); // standard palette first
+    await page.getByRole('button', { name: /Tự chọn màu nền/ }).click();
+    await expect(page.getByRole('button', { name: /Tự chọn màu nền/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Màu nền', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Xanh lá đậm', exact: true }).click();
+    await page.getByRole('button', { name: 'Trắng', exact: true }).first().click(); // text colour row comes first
+    expect(await bgFill(page)).toBe('#1F5A32');
+    expect(await textFill(page)).toBe('#FFFFFF');
+    await expect(page.getByRole('status').filter({ hasText: 'khó đọc' })).toHaveCount(0);
+
+    // still a Mica plate: the three print modes are there and work
+    await page.getByRole('button', { name: 'Gập đôi' }).click();
+    await expect(page.getByRole('button', { name: 'Gập đôi' })).toHaveAttribute('aria-pressed', 'true');
+
+    // text and background nearly the same: the app says so
+    await page.getByLabel('Chọn màu khác').nth(0).fill('#1f5b33'); // text colour almost equal to the background
+    await expect(page.getByRole('status').filter({ hasText: 'khó đọc' })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole('button', { name: /Tự chọn màu nền/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(await bgFill(page)).toBe('#1F5A32');
+    expect((await textFill(page))?.toUpperCase()).toBe('#1F5B33');
+
+    // going back to a locked palette restores its colours
+    await page.getByRole('button', { name: /Chuẩn · đỏ, vàng/ }).click();
+    expect(await bgFill(page)).toBe('#E10F1A');
+  });
+});
+
 test.describe('quick templates', () => {
   test('chips fill the text, can be edited, and are remembered', async ({ page }) => {
     await expect(page.getByText('Mẫu nhanh')).toHaveCount(0); // only in 1-line mode
