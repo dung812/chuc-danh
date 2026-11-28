@@ -1,5 +1,7 @@
 import { defaultContent, defaultStyle } from './defaults';
 import { MAX_SAVED_SIZES, MAX_MM, MIN_MM, type SavedSize } from './size';
+import { HEX } from './color';
+import type { PaletteOverrides } from './palettes';
 import { DEFAULT_TEMPLATES, MAX_TEMPLATES, normalizeTemplate } from './templates';
 import type { PlateContent, PlateStyle } from './types';
 
@@ -10,13 +12,14 @@ import type { PlateContent, PlateStyle } from './types';
  */
 export const STORAGE_KEY = 'chuc-danh:v1';
 /** Bump when the shape changes and extend `migrate`. */
-export const STORAGE_VERSION = 1;
+export const STORAGE_VERSION = 2; // 2: added paletteOverrides
 
 export interface PersistedState {
   style: PlateStyle;
   content: PlateContent;
   savedSizes: SavedSize[];
   quickTemplates: string[];
+  paletteOverrides: PaletteOverrides;
 }
 
 export const defaultPersisted = (): PersistedState => ({
@@ -24,6 +27,7 @@ export const defaultPersisted = (): PersistedState => ({
   content: { ...defaultContent },
   savedSizes: [],
   quickTemplates: [...DEFAULT_TEMPLATES],
+  paletteOverrides: {},
 });
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -87,6 +91,16 @@ export function sanitizeTemplates(raw: unknown): string[] {
   return out;
 }
 
+export function sanitizeOverrides(raw: unknown): PaletteOverrides {
+  const out: PaletteOverrides = {};
+  if (!isObj(raw)) return out;
+  for (const id of ['std', 'blue', 'green'] as const) {
+    const v = raw[id];
+    if (isObj(v) && typeof v.bg === 'string' && typeof v.fg === 'string' && HEX.test(v.bg) && HEX.test(v.fg)) out[id] = { bg: v.bg.toUpperCase(), fg: v.fg.toUpperCase() };
+  }
+  return out;
+}
+
 /** Turns anything read from storage into a valid state. */
 export function sanitize(raw: unknown): PersistedState {
   const r = isObj(raw) ? raw : {};
@@ -95,10 +109,11 @@ export function sanitize(raw: unknown): PersistedState {
     content: sanitizeContent(r.content),
     savedSizes: sanitizeSizes(r.savedSizes),
     quickTemplates: sanitizeTemplates(r.quickTemplates),
+    paletteOverrides: sanitizeOverrides(r.paletteOverrides),
   };
 }
 
-/** Upgrades data saved by an older version. Version 1 is the first one, so for now this only validates. */
+/** Upgrades data saved by an older version. 1 -> 2 only adds the (empty) paletteOverrides, which `sanitize` fills in. */
 export function migrate(persisted: unknown, _fromVersion: number): PersistedState {
   return sanitize(persisted);
 }

@@ -36,3 +36,31 @@ Việc này chỉ làm được trên máy in thật. Mất khoảng 15 phút. C
 - Máy in (hãng, model), loại giấy, trình duyệt dùng: ______________
 - Có chỗ nào sai kích thước, sai màu, mất dấu, lệch khi gập? Chụp ảnh gửi lại.
 - Màu đỏ/vàng ra thế nào so với màn hình? (Phase 5 sẽ có trang test màu để chỉnh.)
+
+---
+
+# Kiểm tra Phase 5: file gửi xưởng, SVG, PNG và màu
+
+## Phép thử 6: PDF gửi xưởng (CMYK, chữ thành nét)
+1. Xuất file → chọn **Gửi xưởng hoặc nhà in** → Tải PDF.
+2. Mở bằng **Adobe Reader** hoặc Acrobat. Chữ phải giống bản thường. Trong Acrobat Pro, vào Công cụ > Sản xuất bản in > Xem trước đầu ra: các màu phải nằm ở mục **DeviceCMYK** (không có RGB).
+3. Bấm vào chữ: không chọn được từng chữ (đã thành nét) và Tệp > Thuộc tính > Phông chữ để trống.
+4. Gửi file cho xưởng, hỏi xưởng mở có đúng kích thước và màu không. Ghi lại xưởng nhận định dạng nào (PDF, SVG hay khác).
+
+## Phép thử 7: SVG
+1. Xuất file → SVG (bật "Chuyển chữ thành đường nét" để chắc chắn).
+2. Mở bằng **Inkscape** hoặc **CorelDRAW**. Kích thước phải đúng 240 × 125 mm, chữ đúng font.
+3. Thử không bật outline: chữ chỉ đúng khi máy có font đó, nếu không sẽ bị thay font.
+
+## Phép thử 8: PNG
+1. Xuất file → PNG 300 DPI. Chèn vào Word (Chèn > Hình ảnh): ảnh phải ra đúng **24 × 12,5 cm** mà không cần kéo.
+2. Làm lại với 600 DPI: nét hơn, cùng kích thước.
+
+## Phép thử 9: ZIP
+1. Xuất danh sách nhiều người ra ZIP (PDF, SVG hoặc PNG). Giải nén bằng Windows hoặc WinRAR: tên file dạng `01-Nguyen-Van-An.pdf`, không lỗi tên.
+
+## Phép thử 10: chỉnh màu theo máy in
+1. Xuất file → **Tải trang test màu**, in ở 100%, bật In màu.
+2. Đặt cạnh mẫu giấy chuẩn của đơn vị. Nếu màu lệch: **Chỉnh màu chuẩn**, sửa màu nền hoặc màu chữ và khung của bảng màu bị lệch, tải trang test, in lại, so lại. Lặp lại tới khi giống.
+3. Kiểm tra: tải lại trang web, màu đã chỉnh vẫn còn; biển trên màn hình Từng bảng và PDF xuất ra đều dùng màu mới; nút **Khôi phục** trả về màu gốc.
+4. Ghi lại các mã màu cuối cùng (hiện trong hộp "Chỉnh màu chuẩn") để cài lại trên máy khác. Màu chỉnh chỉ lưu trên máy này.

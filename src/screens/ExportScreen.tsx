@@ -1,18 +1,21 @@
 import { useState } from 'react';
+import { ColorCalibration } from '../components/ColorCalibration';
 import { choiceClass, cx, SectionTitle } from '../components/ui';
-import { downloadPdf, printNow } from '../lib/actions';
+import { downloadExport, downloadTestPage, printNow } from '../lib/actions';
 import { effectiveMode, safeFileName } from '../lib/export';
+import { pixelsFor } from '../lib/files/png';
 import { getFont } from '../lib/fonts';
 import { getPalette } from '../lib/palettes';
-import { pagesPerCopy, sheetPaper } from '../lib/sheet';
+import { computeSheet, pagesPerCopy, sheetMargin, sheetPaper } from '../lib/sheet';
 import { cmText, PRESETS, plateSizeMm } from '../lib/size';
 import { useStore, type ExportFormat } from '../store';
 
-const FORMATS: { id: ExportFormat; title: string; rec?: boolean; desc: string; ext: string; line: (n: number, pages: number) => string; btn: (n: number, pages: number) => string }[] = [
-  { id: 'pdf', title: 'PDF · 1 file gộp', rec: true, desc: 'Mỗi người 1 trang, đúng thứ tự trong danh sách. Vector, mở lên là in một lần.', ext: '.pdf', line: (_n, pages) => `1 file PDF, ${pages} trang`, btn: (_n, pages) => `Tải PDF · ${pages} trang` },
-  { id: 'zip', title: 'ZIP · mỗi người 1 file PDF', desc: 'Tên file dạng 01-Nguyen-Van-An.pdf. Hợp khi cần gửi riêng từng người hoặc in rời.', ext: '.zip', line: (n) => `1 ZIP chứa ${n} file PDF`, btn: (n) => `Tải ZIP · ${n} file PDF` },
-  { id: 'svg', title: 'SVG · vector', desc: 'Mỗi người 1 file, nén trong ZIP. Để gửi xưởng hoặc chỉnh tiếp trong Corel, Illustrator, Inkscape.', ext: '-svg.zip', line: (n) => `1 ZIP chứa ${n} file SVG`, btn: (n) => `Tải ZIP · ${n} file SVG` },
-  { id: 'png', title: 'PNG · 300 hoặc 600 DPI', desc: 'Mỗi người 1 ảnh, nén trong ZIP. Để chèn vào Word hoặc Canva, không dùng để gửi xưởng.', ext: '-png.zip', line: (n) => `1 ZIP chứa ${n} ảnh PNG`, btn: (n) => `Tải ZIP · ${n} ảnh PNG` },
+/** `n` = number of plates (people). SVG and PNG come as a bare file for a single plate and as a ZIP for several. */
+const FORMATS: { id: ExportFormat; title: string; rec?: boolean; desc: string; ext: (n: number) => string; line: (n: number, pages: number) => string; btn: (n: number, pages: number) => string }[] = [
+  { id: 'pdf', title: 'PDF · 1 file gộp', rec: true, desc: 'Mỗi người 1 trang, đúng thứ tự trong danh sách. Vector, mở lên là in một lần.', ext: () => '.pdf', line: (_n, pages) => `1 file PDF, ${pages} trang`, btn: (_n, pages) => `Tải PDF · ${pages} trang` },
+  { id: 'zip', title: 'ZIP · mỗi người 1 file PDF', desc: 'Tên file dạng 01-Nguyen-Van-An.pdf. Hợp khi cần gửi riêng từng người hoặc in rời.', ext: () => '.zip', line: (n) => `1 ZIP chứa ${n} file PDF`, btn: (n) => `Tải ZIP · ${n} file PDF` },
+  { id: 'svg', title: 'SVG · vector', desc: 'Mỗi người 1 file (nén trong ZIP nếu nhiều người). Để gửi xưởng hoặc chỉnh tiếp trong Corel, Illustrator, Inkscape. Bật "Chuyển chữ thành đường nét" để mở ở đâu cũng đúng font.', ext: (n) => (n === 1 ? '.svg' : '-svg.zip'), line: (n) => (n === 1 ? '1 file SVG' : `1 ZIP chứa ${n} file SVG`), btn: (n) => (n === 1 ? 'Tải SVG' : `Tải ZIP · ${n} file SVG`) },
+  { id: 'png', title: 'PNG · 300 hoặc 600 DPI', desc: 'Mỗi người 1 ảnh (nén trong ZIP nếu nhiều người). Để chèn vào Word hoặc Canva, không dùng để gửi xưởng.', ext: (n) => (n === 1 ? '.png' : '-png.zip'), line: (n) => (n === 1 ? '1 ảnh PNG' : `1 ZIP chứa ${n} ảnh PNG`), btn: (n) => (n === 1 ? 'Tải PNG' : `Tải ZIP · ${n} ảnh PNG`) },
 ];
 
 export function ExportScreen() {
@@ -28,8 +31,8 @@ export function ExportScreen() {
   const source = useStore((s) => s.exportSource);
   const copies = useStore((s) => s.copies);
   const go = useStore((s) => s.go);
-  const notify = useStore((s) => s.notify);
   const [busy, setBusy] = useState(false);
+  const [calibrating, setCalibrating] = useState(false);
 
   const fromEditor = source === 'editor';
   // plates behind this screen: the plate being edited (x copies) or the selected rows of the list
@@ -40,7 +43,10 @@ export function ExportScreen() {
   const pages = copiesTotal * pagesPerCopy(mode);
   const fmt = FORMATS.find((f) => f.id === ex.format)!;
   const shop = ex.purpose === 'shop';
-  const rgb = ex.color === 'rgb';
+  const pdfLike = ex.format === 'pdf' || ex.format === 'zip';
+  const png = ex.format === 'png';
+  // SVG and PNG carry no CMYK; a PNG is a picture, so it never has fonts or outlines
+  const rgb = ex.color === 'rgb' || !pdfLike;
   const { w, h } = plateSizeMm(style);
   const paper = sheetPaper(w, h, mode, { foldLine: ex.foldLine, crop: ex.crop, bleed: ex.bleed });
   const font = getFont(style.fontId);
@@ -49,7 +55,7 @@ export function ExportScreen() {
   const download = async () => {
     setBusy(true);
     try {
-      await downloadPdf(source);
+      await downloadExport(source);
     } finally {
       setBusy(false);
     }
@@ -57,6 +63,11 @@ export function ExportScreen() {
   const typeLine = style.type === 'mica' ? `Mica · ${getPalette(style.paletteId).title.replace(' · ', ' ')}` : 'Đồng đế gỗ';
   const sizeLabel = style.presetId === 'custom' ? `${cmText(w)} × ${cmText(h)} cm` : PRESETS.find((x) => x.id === style.presetId)!.label.replace(' *', '');
   const canPrint = ex.format === 'pdf' && !shop;
+  const pngSize = (() => {
+    const m = sheetMargin(mode, { foldLine: ex.foldLine, crop: ex.crop, bleed: ex.bleed });
+    const s = computeSheet(w, h, mode, { foldLine: ex.foldLine, crop: ex.crop, bleed: ex.bleed });
+    return `${pixelsFor(s.trim.w + 2 * m, ex.dpi)} × ${pixelsFor(s.trim.h + 2 * m, ex.dpi)}`;
+  })();
 
   const purposeCard = (id: 'print' | 'shop', title: string, desc: string) => (
     <button type="button" aria-pressed={ex.purpose === id} onClick={() => setPurpose(id)} className={cx('flex flex-col gap-2 rounded-xl p-4', choiceClass(ex.purpose === id))}>
@@ -114,12 +125,14 @@ export function ExportScreen() {
             <div className="flex-[1_1_260px]">
               <div className="text-[14px] font-semibold">Hệ màu</div>
               <p className="m-0 mt-1 text-[13px] leading-normal text-ink3">
-                {rgb
-                  ? 'Phù hợp hầu hết máy in laser và phun màu văn phòng: máy tự đổi sang mực in.'
-                  : 'Dùng khi gửi nhà in hoặc xưởng. Màu đỏ, vàng có thể trầm hơn khi xem trên màn hình.'}
+                {!pdfLike
+                  ? 'SVG và PNG luôn là màu RGB (hai định dạng này không có CMYK).'
+                  : rgb
+                    ? 'Phù hợp hầu hết máy in laser và phun màu văn phòng: máy tự đổi sang mực in.'
+                    : 'Dùng khi gửi nhà in hoặc xưởng. Màu đỏ, vàng có thể trầm hơn khi xem trên màn hình. Cách đổi từ RGB sang CMYK ghi trong docs/COLOR.md.'}
               </p>
             </div>
-            <div role="group" aria-label="Hệ màu" className="flex rounded-lg bg-seg p-[3px]">
+            <div role="group" aria-label="Hệ màu" className={cx('flex rounded-lg bg-seg p-[3px]', !pdfLike && 'opacity-50')}>
               {(
                 [
                   ['rgb', 'RGB · máy in văn phòng'],
@@ -129,19 +142,43 @@ export function ExportScreen() {
                 <button
                   key={v}
                   type="button"
-                  aria-pressed={ex.color === v}
+                  aria-pressed={(pdfLike ? ex.color : 'rgb') === v}
+                  disabled={!pdfLike}
                   onClick={() => patch({ color: v })}
-                  className={cx('h-[34px] whitespace-nowrap rounded-md border-0 px-3.5 text-[13px] font-semibold', ex.color === v ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,.18)]' : 'bg-transparent text-muted')}
+                  className={cx('h-[34px] whitespace-nowrap rounded-md border-0 px-3.5 text-[13px] font-semibold', (pdfLike ? ex.color : 'rgb') === v ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,.18)]' : 'bg-transparent text-muted')}
                 >
                   {label}
                 </button>
               ))}
             </div>
           </div>
-          {optionRow(ex.outline, () => patch({ outline: !ex.outline }), 'Chuyển chữ thành đường nét (outline)', 'nên bật khi gửi xưởng: không lo thiếu font, nhưng chữ không sửa được nữa')}
+          {optionRow(ex.outline || png, () => patch({ outline: !ex.outline }), 'Chuyển chữ thành đường nét (outline)', png ? 'ảnh PNG luôn là ảnh, không chứa font' : 'nên bật khi gửi xưởng: không lo thiếu font, nhưng chữ không sửa được nữa', png)}
           {optionRow(ex.foldLine, () => patch({ foldLine: !ex.foldLine }), 'Vạch gập ở giữa', mode === 'fold' ? 'đường đứt nét ở giữa và hai vạch nhỏ bên lề' : 'chỉ dùng khi in gập đôi (hiện đang chọn kiểu khác)', mode !== 'fold')}
           {optionRow(ex.crop, () => patch({ crop: !ex.crop }), 'Dấu cắt', 'ở bốn góc mỗi bảng để cắt đúng kích thước')}
           {optionRow(ex.bleed, () => patch({ bleed: !ex.bleed }), 'Tràn lề 3 mm', 'chỉ cần khi nhà in cắt xén cho bạn')}
+          {png && (
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line2 px-5 py-3.5">
+              <div className="flex-[1_1_260px]">
+                <div className="text-[14px] font-semibold">Độ nét ảnh</div>
+                <p className="m-0 mt-1 text-[13px] leading-normal text-ink3">
+                  Ảnh {pngSize} điểm ảnh. 600 DPI nét hơn nhưng file nặng hơn. Độ nét được ghi trong file nên dán vào Word, Canva ra đúng kích thước.
+                </p>
+              </div>
+              <div role="group" aria-label="Độ nét ảnh" className="flex rounded-lg bg-seg p-[3px]">
+                {([300, 600] as const).map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    aria-pressed={ex.dpi === d}
+                    onClick={() => patch({ dpi: d })}
+                    className={cx('h-[34px] whitespace-nowrap rounded-md border-0 px-3.5 text-[13px] font-semibold', ex.dpi === d ? 'bg-white text-ink shadow-[0_1px_2px_rgba(0,0,0,.18)]' : 'bg-transparent text-muted')}
+                  >
+                    {d} DPI
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-4 px-5 py-3.5">
             <label htmlFor="fname" className="text-[14px] font-semibold">
               Tên file
@@ -166,10 +203,11 @@ export function ExportScreen() {
                 ['Loại biển', typeLine],
                 ['Số bảng', fromEditor ? `1 biển × ${n} bản` : copiesTotal === n ? `${n} người` : `${n} người · ${copiesTotal} bản`],
                 ['Kích thước', sizeLabel],
-                ['Font', `${font.short} (${ex.outline ? 'đã chuyển thành nét' : 'nhúng vào file'})`],
+                ['Font', `${font.short} (${png ? 'đã vẽ thành ảnh' : ex.outline ? 'đã chuyển thành nét' : pdfLike ? 'nhúng vào file' : 'chữ thật, máy mở file cần có font'})`],
                 ['Kiểu in', `${modeName} · giấy ${paper.short}`],
                 ['Màu', rgb ? 'RGB' : 'CMYK'],
                 ['Bạn nhận', fmt.line(n, pages)],
+                ...(ex.format === 'svg' || png ? ([['Số bản', 'mỗi người 1 file, không nhân bản']] as const) : []),
               ] as const
             ).map(([k, v]) => (
               <div key={k} className="contents">
@@ -184,10 +222,10 @@ export function ExportScreen() {
             onClick={download}
             className="h-12 rounded-lg border-0 bg-brand text-[15px] font-semibold text-white disabled:opacity-40"
           >
-            {busy ? (progress && progress.total > 1 ? `Đang tạo PDF... ${progress.done}/${progress.total} trang` : 'Đang tạo file...') : fmt.btn(n, pages)}
+            {busy ? (progress && progress.total > 1 ? `Đang tạo file... ${progress.done}/${progress.total} ${ex.format === 'pdf' ? 'trang' : 'file'}` : 'Đang tạo file...') : fmt.btn(n, pages)}
           </button>
           {busy && progress && progress.total > 1 && (
-            <div role="progressbar" aria-label="Tiến độ tạo PDF" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} className="h-2 overflow-hidden rounded-full bg-seg">
+            <div role="progressbar" aria-label="Tiến độ tạo file" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} className="h-2 overflow-hidden rounded-full bg-seg">
               <div className="h-full rounded-full bg-brand" style={{ width: `${Math.round((100 * progress.done) / progress.total)}%` }} />
             </div>
           )}
@@ -197,7 +235,7 @@ export function ExportScreen() {
             </button>
           )}
           <div className="text-[12px] leading-normal text-muted">
-            File lưu tên: <strong className="font-semibold text-ink">{baseName + fmt.ext}</strong>
+            File lưu tên: <strong className="font-semibold text-ink">{baseName + fmt.ext(n)}</strong>
           </div>
         </section>
 
@@ -222,8 +260,11 @@ export function ExportScreen() {
             <li>Tắt chế độ tiết kiệm mực. Dùng giấy dày hơn giấy văn phòng thường để bảng đứng vững.</li>
             <li>In thử 1 trang trước khi in cả loạt.</li>
           </ol>
-          <button type="button" onClick={() => notify('Trang test màu sẽ làm ở Phase 5.')} className="self-start border-0 bg-transparent p-0 text-[13px] font-semibold text-brand underline">
+          <button type="button" onClick={() => void downloadTestPage()} className="self-start border-0 bg-transparent p-0 text-[13px] font-semibold text-brand underline">
             Tải trang test màu (đỏ, vàng, viền)
+          </button>
+          <button type="button" onClick={() => setCalibrating(true)} className="self-start border-0 bg-transparent p-0 text-[13px] font-semibold text-brand underline">
+            Chỉnh màu chuẩn (dành cho người quản lý)
           </button>
         </section>
 
@@ -234,6 +275,7 @@ export function ExportScreen() {
           </p>
         </section>
       </aside>
+      {calibrating && <ColorCalibration onClose={() => setCalibrating(false)} />}
     </div>
   );
 }

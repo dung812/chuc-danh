@@ -10,7 +10,7 @@ Read `docs/SPEC.md` first (locked requirements) and `AGENTS.md` (conventions).
 | 2 | Editor complete + first deploy | **DONE (owner decision: the first deploy moves to Phase 6).** Real editor features, settings remembered |
 | 3 | PDF and printing | **CODE DONE, physical print test waits for the owner (`docs/PRINT-TEST.md`).** Real PDF (1 mặt / gập đôi / 2 trang), "In ngay" |
 | 4 | Excel import | **DONE.** Real .xlsx / .csv import, copies per person, merged PDF of the whole list |
-| 5 | Other formats + colour accuracy | ZIP / SVG / PNG, CMYK + outline for workshops, colour test page and per-unit calibration |
+| 5 | Other formats + colour accuracy | **CODE DONE, opening in Adobe / Inkscape / Corel and the real colour test wait for the owner (`docs/PRINT-TEST.md`, tests 6-10).** ZIP / SVG / PNG, CMYK + outline for workshops, colour test page and per-unit calibration |
 | 6 | Hardening + release | Offline/PWA, tests, user guide, final deploy, custom-domain instructions |
 
 **Deployment (owner decision):** the GitHub + Cloudflare Pages connection is postponed to Phase 6, after the whole app is built. Until then the app is only run locally (`npm run dev`, or `npm run build` + a static server). `public/_headers` and `docs/DEPLOY.md` are ready, so the first deploy in Phase 6 is a configuration step, not a code change. Risks accepted by postponing: nobody outside the dev machine sees interim versions; problems that only show on the real host (the unit network blocking `*.pages.dev`, the CSP on the real response headers, `https` needed for "Dùng font cài trên máy") are found late. Phase 6 therefore starts with the deploy, before PWA and hardening.
@@ -74,17 +74,19 @@ Checkpoints:
 - [x] Bad files (not Excel, empty, password-protected, damaged, no data) show a clear Vietnamese message.
 - [x] Rows with missing info are unselected by default and clearly marked.
 
-## Phase 5 — Other formats and colour accuracy
+## Phase 5 — Other formats and colour accuracy (code done; owner checks in other software)
+Decisions: `fflate` (small, lazy) writes the ZIPs. Outlines come from the same fontkit glyphs and positions as the real text (`src/lib/pdf/text.ts`: `placeText`, `lineOutline`), so PDF text, PDF outlines, SVG outlines and PNG share one placement. PNG is the outlined SVG rasterised on a canvas (an image cannot use page fonts), with the dpi written into the file (pHYs chunk) so Word/Canva size it correctly; canvas guard 16384 px per side / 200 M px. PDF colour is DeviceRGB or DeviceCMYK (plain RGB-to-CMYK formula, documented in `docs/COLOR.md`); SVG and PNG are always RGB. A single SVG/PNG comes as a bare file, several as a ZIP; copies do not apply to SVG/PNG, they do to the PDFs in a ZIP. Calibrated colours live in `paletteOverrides` (persisted, STORAGE_VERSION 2) and are read through `getPalette`, so every consumer sees them. The calibration dialog is not password protected (no accounts): it is only reachable from a hint on the Export screen. The workshop's accepted format was not answered, so all formats are offered.
+
 1. **ZIP of per-person PDFs** (file names like `01-Nguyen-Van-An.pdf`, ASCII-safe, no collisions), **SVG** per person in a ZIP (text as real text or outlined per option), **PNG** per person at 300/600 DPI in a ZIP (guard canvas size limits).
 2. **Workshop preset** ("Gửi xưởng hoặc nhà in"): PDF vector with text converted to outlines (path data from the font file), **CMYK** colour output, bleed/crop options. Document how RGB is mapped to CMYK.
 3. **Colour test page + calibration:** printable page with the locked red, yellow and frame lines; an admin screen (not linked from the normal flow, e.g. a "Chỉnh màu chuẩn" link in the test page area) where one person adjusts the two locked colours per palette and saves them on this machine, with a "Khôi phục màu mặc định" button. Normal users cannot edit palette colours.
 4. Export screen fully wired (purpose presets set defaults as already designed).
 
 Checkpoints:
-- [ ] Each format opens correctly in the target software: PDF (Adobe Reader), SVG (Inkscape and Corel if available), PNG pixel size = mm × DPI / 25.4.
-- [ ] Outlined-text PDF contains no font resources; text is visually identical to the embedded-font PDF.
-- [ ] CMYK PDF reports DeviceCMYK colours; values documented.
-- [ ] Calibrated colours persist after reload and apply to preview and all exports; reset works.
+- [~] Each format opens correctly in the target software: (verified: Chrome PDF viewer, pdf.js, our own re-import of files, PNG size and dpi in the file; **not verified**: Adobe Reader, Inkscape, Corel, Word: owner step, `docs/PRINT-TEST.md`) PDF (Adobe Reader), SVG (Inkscape and Corel if available), PNG pixel size = mm × DPI / 25.4.
+- [x] Outlined-text PDF contains no font resources (tested: no Font objects, no text operators); text is visually identical to the embedded-font PDF (measured 12 font/palette combinations and a folded A3 sheet: text bbox identical, 0.02% of pixels differ on the folded sheet); text is visually identical to the embedded-font PDF.
+- [x] CMYK PDF reports DeviceCMYK colours (only `k`/`K` operators, no rg/RG); values documented in `docs/COLOR.md`.
+- [x] Calibrated colours persist after reload and apply to preview and all exports (PDF, CMYK PDF, SVG, test page); reset works (one palette and all).
 
 ## Phase 6 — Hardening and release
 1. Offline/PWA (`vite-plugin-pwa`): cache app shell and fonts; update prompt; installable; works with no network after first load. Keep it from breaking updates (versioned cache, `skipWaiting` strategy decided and documented).

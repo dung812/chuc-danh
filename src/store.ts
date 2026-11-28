@@ -1,6 +1,9 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { deleteStoredFont, fontId, FontError, installFont, loadStoredFonts, MAX_CUSTOM_FONTS, MAX_FONT_BYTES, saveStoredFont, uninstallFont, type FontMeta } from './lib/customFonts';
+import { applyPaletteOverrides, defaultPalette, type PaletteOverrides } from './lib/palettes';
+import { normalizeHex } from './lib/color';
+import type { PaletteId } from './lib/types';
 import { defaultContent, defaultStyle } from './lib/defaults';
 import { MAX_COPIES } from './lib/limits';
 import { DEFAULT_FONT_ID, FONTS, isCustomFontId, type FontDef } from './lib/fonts';
@@ -40,6 +43,8 @@ export interface ExportOptions {
   crop: boolean;
   bleed: boolean;
   fileName: string;
+  /** resolution of PNG files */
+  dpi: 300 | 600;
 }
 
 interface State {
@@ -50,6 +55,8 @@ interface State {
   savedSizes: SavedSize[];
   /** 1-line quick templates ("Mẫu nhanh") */
   quickTemplates: string[];
+  /** colours of the three Mica palettes as adjusted by the manager (empty = built-in colours) */
+  paletteOverrides: PaletteOverrides;
   /** fonts added by the user (not persisted here: the files live in IndexedDB) */
   customFonts: FontDef[];
   /** The loaded Excel / CSV file and how it is read (null until the user opens one). Never saved: names stay in memory only. */
@@ -88,6 +95,10 @@ interface State {
   addQuickTemplate: (text: string) => boolean;
   deleteQuickTemplate: (text: string) => void;
   resetQuickTemplates: () => void;
+  /** returns false when a colour is not valid */
+  setPaletteColors: (id: PaletteId, bg: string, fg: string) => boolean;
+  resetPalette: (id: PaletteId) => void;
+  resetAllPalettes: () => void;
   addFont: (data: ArrayBuffer, meta: FontMeta) => Promise<boolean>;
   removeFont: (id: string) => Promise<void>;
   initFonts: () => Promise<void>;
@@ -153,6 +164,7 @@ export const useStore = create<State>()(
   content: defaultContent,
   savedSizes: [],
   quickTemplates: [...DEFAULT_TEMPLATES],
+  paletteOverrides: {},
   customFonts: [],
   imp: null,
   importBusy: false,
@@ -166,7 +178,7 @@ export const useStore = create<State>()(
   copies: 1,
   exportSource: 'editor',
   printJob: null,
-  export: { purpose: 'print', format: 'pdf', color: 'rgb', outline: false, foldLine: false, crop: false, bleed: false, fileName: 'bang-chuc-danh' },
+  export: { purpose: 'print', format: 'pdf', color: 'rgb', outline: false, foldLine: false, crop: false, bleed: false, fileName: 'bang-chuc-danh', dpi: 300 },
   toast: null,
 
   go: (screen) => set({ screen }),
@@ -215,6 +227,29 @@ export const useStore = create<State>()(
   },
   deleteQuickTemplate: (text) => set((s) => ({ quickTemplates: removeTemplate(s.quickTemplates, text) })),
   resetQuickTemplates: () => set({ quickTemplates: [...DEFAULT_TEMPLATES] }),
+  setPaletteColors: (id, bg, fg) => {
+    const b = normalizeHex(bg);
+    const f = normalizeHex(fg);
+    if (!b || !f) return false;
+    const d = defaultPalette(id);
+    const next = { ...get().paletteOverrides };
+    // back to the built-in colours: no override is kept
+    if (b === d.bg.toUpperCase() && f === d.fg.toUpperCase()) delete next[id];
+    else next[id] = { bg: b, fg: f };
+    applyPaletteOverrides(next);
+    set({ paletteOverrides: next });
+    return true;
+  },
+  resetPalette: (id) => {
+    const next = { ...get().paletteOverrides };
+    delete next[id];
+    applyPaletteOverrides(next);
+    set({ paletteOverrides: next });
+  },
+  resetAllPalettes: () => {
+    applyPaletteOverrides({});
+    set({ paletteOverrides: {} });
+  },
 
   addFont: async (data, meta) => {
     const { notify } = get();
@@ -322,10 +357,14 @@ export const useStore = create<State>()(
       version: STORAGE_VERSION,
       storage: createJSONStorage(() => safeStorage),
       // only what the user would want back next time; screens, the sample list and export tweaks start fresh
-      partialize: (s): PersistedState => ({ style: s.style, content: s.content, savedSizes: s.savedSizes, quickTemplates: s.quickTemplates }),
+      partialize: (s): PersistedState => ({ style: s.style, content: s.content, savedSizes: s.savedSizes, quickTemplates: s.quickTemplates, paletteOverrides: s.paletteOverrides }),
       migrate: (persisted, version) => migrate(persisted, version),
       // validates on every load, so a corrupt or hand-edited value can never crash the app
-      merge: (persisted, current) => ({ ...current, ...(persisted === undefined ? defaultPersisted() : sanitize(persisted)) }),
+      merge: (persisted, current) => {
+        const merged = { ...current, ...(persisted === undefined ? defaultPersisted() : sanitize(persisted)) };
+        applyPaletteOverrides(merged.paletteOverrides);
+        return merged;
+      },
     },
   ),
 );

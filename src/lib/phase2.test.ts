@@ -21,6 +21,7 @@ describe('persistence', () => {
       content: { rank: 'Thiếu tá', name: 'Lê Văn B', role: 'Trưởng ban', single: 'KHÁCH MỜI' },
       savedSizes: [{ id: 'a', name: 'Bàn họp', w: 200, h: 100 }],
       quickTemplates: ['BAN QUÂN LỰC'],
+      paletteOverrides: { blue: { bg: '#102A66', fg: '#FFFFFF' } },
     };
     expect(sanitize(saved)).toEqual(saved);
   });
@@ -59,7 +60,7 @@ describe('persistence', () => {
     expect(sanitize({ quickTemplates: ['A', 'A', 7, '  b  ', ''] }).quickTemplates).toEqual(['A', 'b']);
   });
   it('migrate validates data from any older version', () => {
-    expect(STORAGE_VERSION).toBe(1);
+    expect(STORAGE_VERSION).toBe(2);
     expect(migrate({ style: { fontId: 'times' } }, 0).style.fontId).toBe('times');
     expect(migrate('broken', 0)).toEqual(defaultPersisted());
   });

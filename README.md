@@ -2,7 +2,7 @@
 
 Web app thiết kế và in bảng chức danh (mica để bàn, đồng đế gỗ). Chạy hoàn toàn trên trình duyệt, không có server, dữ liệu không rời máy.
 
-Trạng thái: **Phase 4** (nhập danh sách từ Excel, xuất PDF gộp). Phase 3 còn chờ in thử trên máy in, xem `docs/PRINT-TEST.md`. Kế hoạch các phase: `docs/PLAN.md`.
+Trạng thái: **Phase 5** (ZIP, SVG, PNG, file gửi xưởng, chỉnh màu). Phase 3 và 5 còn chờ in thử và mở thử bằng phần mềm khác, xem `docs/PRINT-TEST.md`. Kế hoạch các phase: `docs/PLAN.md`.
 
 ## Chạy thử
 
@@ -51,7 +51,12 @@ npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (v�
   - **Tải PDF gộp** cả danh sách: mỗi người một hoặc nhiều trang theo Số bản, đúng thứ tự trong file, có thanh tiến độ.
   - File sai (không phải Excel, trống, đặt mật khẩu, hỏng) báo rõ bằng tiếng Việt. Danh sách chỉ nằm trong bộ nhớ, tải lại trang là mất (tên người không được lưu).
 
-Chưa làm (các nút hiện thông báo "sẽ làm ở Phase N"): ZIP/SVG/PNG, màu CMYK và chữ chuyển thành nét, trang test màu.
+- **Phase 5:**
+  - **Xuất file** đủ 4 định dạng: PDF gộp, ZIP (mỗi người 1 PDF, tên `01-Nguyen-Van-An.pdf`), SVG, PNG 300 hoặc 600 DPI (một biển thì ra file riêng, nhiều biển thì nén ZIP).
+  - **Gửi xưởng hoặc nhà in**: PDF vector, chữ chuyển thành đường nét (không chứa font), màu CMYK. Cách đổi màu ghi trong `docs/COLOR.md`.
+  - **Trang test màu** (PDF): in ra so với mẫu giấy chuẩn của đơn vị. Người quản lý vào **Chỉnh màu chuẩn** để sửa hai màu của từng bảng màu; lưu trên máy này, áp dụng cho xem trước, in và mọi file; có nút Khôi phục.
+
+Chưa làm: _(Phase 6)_ chạy offline, hướng dẫn sử dụng, deploy, màu CMYK và chữ chuyển thành nét, trang test màu.
 
 ## Tài liệu
 

@@ -1,5 +1,6 @@
 import { useStore, type ExportSource } from '../store';
-import { confirmWarnings, effectiveMode, itemOfEditor, itemsOfPeople, makePdf, preflight, safeFileName, saveBlob, totalPages, type PlateItem } from './export';
+import { confirmWarnings, effectiveMode, itemOfEditor, itemsOfPeople, makeFiles, preflight, safeFileName, saveBlob, totalPages, type PlateItem } from './export';
+import { getPalettes } from './palettes';
 import type { SheetOptions } from './sheet';
 
 /** What the Editor and Export screens do when a button is pressed (they share it, so both behave the same). */
@@ -21,44 +22,73 @@ export async function printNow(source: ExportSource): Promise<void> {
   const s = useStore.getState();
   const items = await collectItems(source);
   if (!items.length) return s.notify('Chưa có bảng nào để in.');
-  const pf = preflight(items, { pdf: false });
+  const pf = preflight(items, { embeds: false });
   if (!confirmWarnings(pf)) return;
   s.setPrintJob({ items, mode: effectiveMode(s.style), options: sheetOptions() });
 }
 
-/** Makes the PDF and hands it to the browser's download. Returns true when a file was saved. */
-export async function downloadPdf(source: ExportSource): Promise<boolean> {
+/** The colour test page (PDF, A4) with the colours now in force, in the colour system chosen on the Export screen. */
+export async function downloadTestPage(): Promise<void> {
+  const s = useStore.getState();
+  try {
+    const [{ renderColorTestPage }, { browserFontBytes }] = await Promise.all([import('./pdf/testPage'), import('./pdf/fontFiles')]);
+    const bytes = await renderColorTestPage(getPalettes(), s.export.color, browserFontBytes);
+    saveBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), 'trang-test-mau.pdf');
+  } catch (e) {
+    console.error(e);
+    s.notify('Không tạo được trang test màu. Hãy thử lại.');
+  }
+}
+
+const FORMAT_NAME = { pdf: 'PDF', zip: 'ZIP', svg: 'SVG', png: 'PNG' } as const;
+
+/**
+ * Makes what the Export screen is set to (PDF, ZIP of PDFs, SVG, PNG; RGB or CMYK; text or outlines) and hands it to the
+ * browser's download. Returns true when a file was saved.
+ */
+export async function downloadExport(source: ExportSource): Promise<boolean> {
   const s = useStore.getState();
   const ex = s.export;
-  if (ex.format !== 'pdf') {
-    s.notify('ZIP, SVG và PNG sẽ làm ở Phase 5. Hiện tải được PDF.');
-    return false;
-  }
-  if (ex.color === 'cmyk' || ex.outline) {
-    s.notify('Màu CMYK và chữ chuyển thành nét sẽ làm ở Phase 5. Hiện tải được PDF màu RGB, chữ nhúng font: chọn "In giấy hoặc decal".');
-    return false;
-  }
   const items = await collectItems(source);
   if (!items.length) {
     s.notify('Chưa có bảng nào để xuất.');
     return false;
   }
-  const pf = preflight(items, { pdf: true });
+  const mode = effectiveMode(s.style);
+  const pdfLike = ex.format === 'pdf' || ex.format === 'zip';
+  // only a PDF with real text carries the font itself: that is what a restrictive font licence forbids
+  const pf = preflight(items, { embeds: pdfLike && !ex.outline });
   if (pf.blocking) {
     s.notify(pf.blocking);
     return false;
   }
   if (!confirmWarnings(pf)) return false;
-  const name = safeFileName(ex.fileName);
+
+  const total = ex.format === 'pdf' ? totalPages(items, mode) : items.length;
   try {
-    s.setExportProgress({ done: 0, total: totalPages(items, effectiveMode(s.style)) });
-    const blob = await makePdf({ items, mode: effectiveMode(s.style), options: sheetOptions(), title: name }, (done, total) => useStore.getState().setExportProgress({ done, total }));
-    saveBlob(blob, `${name}.pdf`);
-    s.notify(`Đã tạo ${name}.pdf (${totalPages(items, effectiveMode(s.style))} trang).`);
+    s.setExportProgress({ done: 0, total });
+    const res = await makeFiles(
+      {
+        items,
+        format: ex.format,
+        mode,
+        options: sheetOptions(),
+        // SVG and PNG are always RGB: neither format carries CMYK
+        color: pdfLike ? ex.color : 'rgb',
+        outline: ex.outline,
+        dpi: ex.dpi,
+        baseName: safeFileName(ex.fileName),
+      },
+      (done, t) => useStore.getState().setExportProgress({ done, total: t }),
+    );
+    saveBlob(res.blob, res.fileName);
+    s.notify(
+      ex.format === 'pdf' ? `Đã tạo ${res.fileName} (${total} trang).` : res.files > 1 ? `Đã tạo ${res.fileName} (${res.files} file ${FORMAT_NAME[ex.format === 'zip' ? 'pdf' : ex.format]}).` : `Đã tạo ${res.fileName}.`,
+    );
     return true;
   } catch (e) {
     console.error(e);
-    s.notify('Không tạo được file PDF. Hãy thử lại, hoặc chọn font khác.');
+    s.notify((e as Error).name === 'PngError' ? (e as Error).message : 'Không tạo được file. Hãy thử lại, hoặc chọn font khác.');
     return false;
   } finally {
     useStore.getState().setExportProgress(null);

@@ -18,18 +18,21 @@ export interface PlateItem {
   label: string;
   /** fields the user left empty */
   missing: string | null;
+  /** for file names: the person's name (or the text of a one-line plate) */
+  name: string;
 }
 
 const contentOf = (p: Person): PlateContent => ({ rank: p.rank, name: p.name, role: p.role, single: p.name });
 
 /** Lays plates out with the real font (loaded first), the same measurement as the preview. */
-export async function buildItems(style: PlateStyle, entries: { content: PlateContent; copies: number; label: string }[]): Promise<PlateItem[]> {
+export async function buildItems(style: PlateStyle, entries: { content: PlateContent; copies: number; label: string; name?: string }[]): Promise<PlateItem[]> {
   await loadFont(style.fontId, entries.flatMap((e) => [e.content.rank, e.content.name, e.content.role, e.content.single]));
   return entries.map((e) => ({
     layout: computeLayout(style, e.content, canvasMeasurer),
     copies: e.copies,
     label: e.label,
     missing: missingField(style, e.content),
+    name: e.name ?? (style.lines === 1 ? e.content.single : e.content.name),
   }));
 }
 
@@ -47,14 +50,18 @@ export interface Preflight {
   blocking: string | null;
 }
 
-/** Checks before a file or print job is made. */
-export function preflight(items: PlateItem[], opts: { pdf: boolean }): Preflight {
+/** Checks before a file or print job is made. `embeds`: the file will carry the font itself (PDF with real text). */
+export function preflight(items: PlateItem[], opts: { embeds: boolean }): Preflight {
   const warnings: string[] = [];
   let blocking: string | null = null;
 
   const font = items[0]?.layout.font;
-  if (opts.pdf && font?.custom && !font.custom.embeddable) {
-    blocking = `Font "${font.label}" không cho phép nhúng vào file PDF (bản quyền của nhà làm font). Hãy chọn font khác để tạo file, hoặc bấm "In ngay" để in thẳng.`;
+  if (font?.custom && !font.custom.embeddable) {
+    if (opts.embeds) {
+      blocking = `Font "${font.label}" không cho phép nhúng vào file PDF (bản quyền của nhà làm font). Hãy chọn font khác, bật "Chuyển chữ thành đường nét", hoặc bấm "In ngay" để in thẳng.`;
+    } else {
+      warnings.push(`Nhà làm font "${font.label}" không cho phép nhúng font vào file. File này không chứa font, nhưng hãy chắc chắn bạn được phép dùng font này cho việc này.`);
+    }
   }
 
   const glyph = items.filter((i) => i.layout.missing.length);
@@ -85,18 +92,22 @@ export function safeFileName(name: string, fallback = 'bang-chuc-danh'): string 
   return n || fallback;
 }
 
-export interface PdfRequest {
+export interface FileRequest {
   items: PlateItem[];
+  format: 'pdf' | 'zip' | 'svg' | 'png';
   mode: PrintMode;
   options: SheetOptions;
-  title: string;
+  color: 'rgb' | 'cmyk';
+  outline: boolean;
+  dpi: number;
+  /** file name without extension */
+  baseName: string;
 }
 
-/** Makes the PDF. pdf-lib and fontkit are downloaded here, not at page load. */
-export async function makePdf(req: PdfRequest, onProgress?: (done: number, total: number) => void): Promise<Blob> {
-  const [{ renderPdf }, { browserFontBytes }] = await Promise.all([import('./pdf/render'), import('./pdf/fontFiles')]);
-  const bytes = await renderPdf({ items: req.items.map(({ layout, copies }) => ({ layout, copies })), mode: req.mode, options: req.options, title: req.title }, browserFontBytes, onProgress);
-  return new Blob([bytes as BlobPart], { type: 'application/pdf' });
+/** Makes the file(s). pdf-lib, fontkit, fflate and the file builders are downloaded here, not at page load. */
+export async function makeFiles(req: FileRequest, onProgress?: (done: number, total: number) => void): Promise<{ blob: Blob; fileName: string; files: number }> {
+  const [{ buildExport }, { browserFontBytes }] = await Promise.all([import('./files/build'), import('./pdf/fontFiles')]);
+  return buildExport({ ...req, items: req.items.map(({ layout, copies, name }) => ({ layout, copies, name })) }, browserFontBytes, onProgress);
 }
 
 /** Hands a file to the browser's download. */

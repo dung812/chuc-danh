@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { getFont, type FontDef } from './fonts';
 import { computeLayout, estimateMeasurer, type PlateLayout, type TextMeasurer } from './layout';
 import type { PlateContent, PlateStyle } from './types';
+import { useStore } from '../store';
 
 /**
  * Real text measurement through a 2D canvas, using the exact font the preview draws with.
@@ -68,8 +69,10 @@ export function useFontsReady(fontId: string, texts: string[]): { version: numbe
 /** Layout of one plate, measured with the real font. */
 export function useLayoutState(style: PlateStyle, content: PlateContent): { layout: PlateLayout; ready: boolean } {
   const { version, ready } = useFontsReady(style.fontId, [content.rank, content.name, content.role, content.single]);
+  // the palette colours the manager adjusted are read by computeLayout, so a change must recompute the layout
+  const palettes = useStore((s) => s.paletteOverrides);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const layout = useMemo(() => computeLayout(style, content, canvasMeasurer), [style, content, version]);
+  const layout = useMemo(() => computeLayout(style, content, canvasMeasurer), [style, content, version, palettes]);
   return { layout, ready };
 }
 

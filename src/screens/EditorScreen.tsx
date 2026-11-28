@@ -14,11 +14,8 @@ import {
 } from "../components/ui";
 import { FONT_GROUPS, FONTS, type FontDef, type FontGroup } from "../lib/fonts";
 import { useLayoutState } from "../lib/measure";
-import {
-  BRONZE_BG_SWATCHES,
-  BRONZE_TEXT_SWATCHES,
-  PALETTES,
-} from "../lib/palettes";
+import { BRONZE_BG_SWATCHES, BRONZE_TEXT_SWATCHES } from "../lib/palettes";
+import { usePalettes } from "../lib/usePalettes";
 import {
   checkCmInput,
   cmText,
@@ -417,6 +414,8 @@ function SizeSection() {
 function ColorSection() {
   const style = useStore((s) => s.style);
   const patch = useStore((s) => s.patchStyle);
+  const palettes = usePalettes();
+  const calibrated = useStore((s) => Object.keys(s.paletteOverrides).length > 0);
   return (
     <section className="flex flex-col gap-3">
       <SectionTitle>4 · Màu sắc</SectionTitle>
@@ -424,9 +423,9 @@ function ColorSection() {
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2 rounded-lg bg-page px-3 py-2 text-[12px] text-ink3">
             <LockIcon size={14} stroke="#4A463F" />
-            Bảng màu chuẩn, không chỉnh tự do. Viền lấy theo màu chữ.
+            {calibrated ? "Bảng màu chuẩn đã chỉnh theo máy in của đơn vị. Viền lấy theo màu chữ." : "Bảng màu chuẩn, không chỉnh tự do. Viền lấy theo màu chữ."}
           </div>
-          {PALETTES.map((p) => {
+          {palettes.map((p) => {
             const on = style.paletteId === p.id;
             return (
               <button

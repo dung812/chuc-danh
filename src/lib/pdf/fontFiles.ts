@@ -2,7 +2,7 @@ import { getCustomFontBytes } from '../customFonts';
 import type { FontDef } from '../fonts';
 import coverage from '../fontCoverage.generated.json';
 import { glyphSetFromRanges } from '../glyphs';
-import type { FontFileData } from './render';
+import type { FontFileData } from './text';
 
 /**
  * Where the PDF exporter gets font files in the browser. Bundled fonts: the same self-hosted woff files the page
