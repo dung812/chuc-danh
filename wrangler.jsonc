@@ -1,0 +1,14 @@
+// Cloudflare Worker that serves the built app (dist/) as static assets: no Worker script, no server code.
+// Used by `npm run deploy` (upload from this computer) and by Cloudflare's own build after a git push
+// (Workers Builds runs `npx wrangler deploy`, which reads this file). See docs/DEPLOY.md.
+{
+  // must stay the name of the existing Worker, or a second Worker is created
+  "name": "bienchucdanh",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    // public/_headers is copied here by Vite; Cloudflare applies it (cache, security headers, CSP) and does not serve it
+    "directory": "./dist",
+    // an unknown path is a plain 404: the app has a single page and no client-side routes
+    "not_found_handling": "none"
+  }
+}
