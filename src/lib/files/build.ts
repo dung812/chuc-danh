@@ -2,7 +2,7 @@ import { zipSync, type Zippable } from 'fflate';
 import type { PlateLayout } from '../layout';
 import { renderPdf, type ColorMode, type ProgressFn } from '../pdf/render';
 import { FaceCache, type FontBytesProvider } from '../pdf/text';
-import type { SheetOptions } from '../sheet';
+import type { NUpGrid, SheetOptions } from '../sheet';
 import type { PrintMode } from '../types';
 import { zipEntryName } from './names';
 import { svgToPng } from './png';
@@ -17,6 +17,8 @@ export type Format = 'pdf' | 'zip' | 'svg' | 'png';
 
 export interface BuildItem {
   layout: PlateLayout;
+  /** layout of the back page ("2 mặt" with a back of its own) */
+  back?: PlateLayout;
   copies: number;
   /** used for the file name inside a ZIP */
   name: string;
@@ -27,6 +29,8 @@ export interface BuildRequest {
   format: Format;
   mode: PrintMode;
   options: SheetOptions;
+  /** several plates per sheet (PDF, not ZIP: a ZIP holds one file per person) */
+  nup?: NUpGrid | null;
   color: ColorMode;
   outline: boolean;
   dpi: number;
@@ -50,7 +54,7 @@ export async function buildExport(req: BuildRequest, fonts: FontBytesProvider, o
   const cache = new FaceCache(fonts);
 
   if (format === 'pdf') {
-    const bytes = await renderPdf({ items, mode: req.mode, options: req.options, title: req.baseName, color: req.color, outline: req.outline }, fonts, onProgress, cache);
+    const bytes = await renderPdf({ items, mode: req.mode, options: req.options, nup: req.nup, title: req.baseName, color: req.color, outline: req.outline }, fonts, onProgress, cache);
     return { blob: blobOf(bytes, MIME.pdf), fileName: `${req.baseName}.pdf`, files: 1 };
   }
 

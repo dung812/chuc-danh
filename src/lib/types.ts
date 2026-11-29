@@ -13,6 +13,8 @@ export interface PlateStyle {
   mode: PrintMode;
   /** "2 mặt": draw the back page turned by 180°, for printers that flip the sheet the other way */
   flipBack: boolean;
+  /** "2 mặt": the back shows the same text as the front (default) or the text of the "Mặt sau" boxes */
+  backSame: boolean;
   fontId: string;
   paletteId: PaletteChoice; // mica only
   presetId: PresetId;

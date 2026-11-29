@@ -1,0 +1,49 @@
+IN BẢNG CHỨC DANH - BẢN CHẠY KHÔNG CẦN INTERNET
+================================================
+
+Gói này chạy trên máy KHÔNG có Internet. Mọi dữ liệu (tên, danh sách Excel, font) chỉ nằm trên máy này,
+không gửi đi đâu. Cần: máy Windows và trình duyệt Chrome hoặc Edge.
+
+
+CÀI ĐẶT (làm một lần)
+---------------------
+1. Chép file zip vào máy (bằng USB), bấm chuột phải -> "Extract All" (Giải nén tất cả) vào một thư mục,
+   ví dụ D:\BangChucDanh. Phải giải nén ra, KHÔNG chạy thẳng từ trong file zip.
+2. Giữ nguyên các file trong thư mục: CHAY-APP.bat, server.ps1 và thư mục "app".
+
+
+DÙNG HẰNG NGÀY
+--------------
+1. Bấm đúp vào file CHAY-APP.bat.
+2. Một cửa sổ đen hiện ra và trình duyệt tự mở trang http://localhost:8731/ . Đó là app.
+   Giữ cửa sổ đen mở trong lúc dùng. Đóng cửa sổ đen là tắt app.
+3. Lần sau cứ bấm CHAY-APP.bat. Cài đặt (kích thước, font, màu) được nhớ trên máy này, trong trình duyệt đang dùng.
+
+Mẹo: bấm chuột phải CHAY-APP.bat -> Send to -> Desktop (create shortcut) để có biểu tượng ngoài màn hình.
+Nếu Chrome/Edge hiện nút "Cài đặt ứng dụng" ở thanh địa chỉ, có thể cài để mở như một ứng dụng riêng
+(vẫn cần bấm CHAY-APP.bat trước).
+
+Muốn dùng hướng dẫn: mở thư mục "HUONG-DAN" trong gói này.
+
+
+CẬP NHẬT BẢN MỚI
+----------------
+Nhận gói zip mới -> đóng cửa sổ đen cũ -> giải nén đè lên thư mục cũ (hoặc sang thư mục mới) -> chạy lại CHAY-APP.bat.
+Trình duyệt sẽ hiện hộp "Có phiên bản mới của app": bấm "Cập nhật".
+Dữ liệu cài đặt cũ vẫn còn nếu vẫn dùng cùng địa chỉ http://localhost:8731/ và cùng trình duyệt.
+
+
+NẾU KHÔNG CHẠY ĐƯỢC
+--------------------
+- Cửa sổ báo lỗi màu đỏ về PowerShell, hoặc không có gì xảy ra: máy có thể bị chặn chạy script PowerShell.
+  File CHAY-APP.bat sẽ tự thử Python nếu máy có cài. Nếu máy cũng không có Python, nhờ người quản trị máy
+  chạy thư mục "app" bằng bất kỳ máy chủ web nào (IIS, nginx...), mở bằng địa chỉ http://localhost/ hoặc https://.
+- Báo "cổng bận": đóng cửa sổ đen cũ đang chạy (nếu có) rồi chạy lại.
+- Trình duyệt hỏi "Cho phép truy cập font trong máy": chọn Cho phép nếu muốn dùng font cài sẵn trên máy.
+- Không mở bằng cách bấm đúp vào file index.html trong thư mục "app": trình duyệt sẽ không chạy được app theo cách đó.
+- Mạng nội bộ: có thể mở từ máy khác, nhưng chỉ khi chạy bằng máy chủ web thật có HTTPS; cách đơn giản nhất là
+  mỗi máy tự giải nén và chạy CHAY-APP.bat riêng.
+
+
+Máy Mac/Linux: mở Terminal trong thư mục này, chạy:  python3 -m http.server 8731 --bind 127.0.0.1 --directory app
+rồi mở http://localhost:8731/

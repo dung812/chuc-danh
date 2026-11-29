@@ -1,5 +1,5 @@
 import { useStore, type ExportSource } from '../store';
-import { confirmWarnings, effectiveMode, itemOfEditor, itemsOfPeople, makeFiles, preflight, safeFileName, saveBlob, totalPages, type PlateItem } from './export';
+import { confirmWarnings, effectiveMode, itemOfEditor, itemsOfPeople, makeFiles, nupOf, preflight, safeFileName, saveBlob, totalPages, type PlateItem } from './export';
 import { getPalettes } from './palettes';
 import type { SheetOptions } from './sheet';
 
@@ -14,8 +14,8 @@ const sheetOptions = (): SheetOptions => {
 /** The plates behind the current screen: the plate being edited, or the selected rows of the Excel list. */
 export function collectItems(source: ExportSource): Promise<PlateItem[]> {
   const s = useStore.getState();
-  if (source === 'editor') return itemOfEditor(s.style, s.content, s.copies);
-  return itemsOfPeople(s.style, s.people.filter((p) => s.selectedIds.includes(p.id)));
+  if (source === 'editor') return itemOfEditor(s.style, s.content, s.copies, s.backContent);
+  return itemsOfPeople(s.style, s.people.filter((p) => s.selectedIds.includes(p.id)), s.backContent);
 }
 
 /** Opens the browser print dialog on the sheet(s): paper size from the sheet, margin 0, 100% scale. */
@@ -25,7 +25,9 @@ export async function printNow(source: ExportSource): Promise<void> {
   if (!items.length) return s.notify('Chưa có bảng nào để in.');
   const pf = preflight(items, { embeds: false });
   if (!confirmWarnings(pf)) return;
-  s.setPrintJob({ items, mode: effectiveMode(s.style), options: sheetOptions() });
+  const mode = effectiveMode(s.style);
+  const { w, h } = items[0].layout;
+  s.setPrintJob({ items, mode, options: sheetOptions(), nup: nupOf(mode, { ...sheetOptions(), nup: s.export.nup, nupPaper: s.export.nupPaper }, w, h) });
 }
 
 /** The colour test page (PDF, A4) with the colours now in force, in the colour system chosen on the Export screen. */
@@ -65,7 +67,8 @@ export async function downloadExport(source: ExportSource): Promise<boolean> {
   }
   if (!confirmWarnings(pf)) return false;
 
-  const total = ex.format === 'pdf' ? totalPages(items, mode) : items.length;
+  const nup = ex.format === 'pdf' ? nupOf(mode, { ...sheetOptions(), nup: ex.nup, nupPaper: ex.nupPaper }, items[0].layout.w, items[0].layout.h) : null;
+  const total = ex.format === 'pdf' ? totalPages(items, mode, nup) : items.length;
   try {
     s.setExportProgress({ done: 0, total });
     const res = await makeFiles(
@@ -74,6 +77,7 @@ export async function downloadExport(source: ExportSource): Promise<boolean> {
         format: ex.format,
         mode,
         options: sheetOptions(),
+        nup,
         // SVG and PNG are always RGB: neither format carries CMYK
         color: pdfLike ? ex.color : 'rgb',
         outline: ex.outline,

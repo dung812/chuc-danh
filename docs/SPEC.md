@@ -17,6 +17,7 @@ stop and report it (in Vietnamese) instead of silently deviating.
 ## 2. Plate content
 - 3 lines (Cấp bậc / Họ và tên / Chức vụ) or 1 line. Auto uppercase (Vietnamese-aware, `toLocaleUpperCase('vi')`) with a toggle.
 - Quick 1-line templates for conferences (see Phase 2): some built-in boards (BAN TỔ CHỨC, BAN CHÍNH TRỊ, BAN THAM MƯU, ...) plus ĐẠI BIỂU, KHÁCH MỜI, CHỦ TỌA, THƯ KÝ. There are many different "ban", so the list is editable and the user can always type freely.
+- **Suggestions** *(added after user feedback, 2026-11; this used to be listed under "not wanted")*: the rank and post boxes offer a `<datalist>`: built-in ranks (Đại tướng … Binh nhì, Chuẩn úy), common posts, and the posts the user typed before (kept locally, newest first, max 40). Suggestions never restrict typing.
 
 ## 3. Plate types
 1. **Mica để bàn** (standard, most common). Three built-in palettes (frame colour = text colour) plus a fourth choice **"Tuỳ chỉnh"** with free text / frame / background colours, so other services (e.g. Công an) and civil offices can use their own colours. *(Changed after the first user feedback, 2026-11: Mica used to be locked to the three palettes.)* Print modes (§7) stay available with custom colours.
@@ -68,13 +69,15 @@ stop and report it (in Vietnamese) instead of silently deviating.
 - **2 mặt** (duplex): one sheet printed on both sides; 2 pages per copy (front, back), the plate centred on both so the sides coincide whichever edge the printer flips on, then only the margin is cut. Choosing it switches on crop marks and 3 mm bleed (printers shift the back by 1–2 mm). The screen names the flip edge (landscape paper: short edge, portrait: long edge); an option turns the back page by 180° for printers that flip the other way (remembered per machine). The PDF asks the viewer for duplex printing (/ViewerPreferences /Duplex). *(Added after user feedback, 2026-11: cutting and gluing two separate sheets rarely lines up.)*
 - **Gập đôi** (tent card): one sheet of W × 2H, top plate rotated 180°, fold line in the middle. Paper auto-chosen (A5/A4/A3, portrait/landscape); 24 × 12,5 needs A3.
 - **2 trang (dán)**: two identical pages, glued back to back (for printers without A3 or without duplex).
+- **2 mặt, back with its own text** *(added after user feedback, 2026-11)*: option "Mặt sau có chữ khác mặt trước"; the back boxes override the front text field by field, an empty box takes the front text. For a list, the back boxes are shared by everybody and empty boxes take each person's own text. The toolbar switches the preview between the two sides.
+- **Several plates per sheet** *(added after user feedback, 2026-11)*: export option for PDF and "In ngay", **1 mặt only** (not duplex/fold/double, not ZIP/SVG/PNG). A4 or A3, whichever way up fits more; plates fill the grid in list order (copies expanded), the last sheet may be partly filled. Switching it on switches crop marks on. Gap between plates: 8 mm with bleed, 6 mm with crop marks only, else 4 mm; page margin 8 mm with crop marks, else 5 mm; crop marks are short (1.5 mm offset, 4 mm long) so they fit in the gap.
 - Bronze plates are always single.
 
 ## 8. Excel import
 - One plate per row, columns Cấp bậc / Họ và tên / Chức vụ, auto column detection by header, manual mapping, "first row is header" toggle, downloadable .xlsx template. Blank rows skipped.
 - Row status: ready / long name (auto-fit) / missing info (not selected by default). Preview per row, select rows to export.
 - Per-person **number of copies** (default 1).
-- Row order is the file order. No drag-and-drop reordering and no inline row editing needed (user decision).
+- Row order is the file order by default. **Drag-and-drop reordering** *(added after user feedback, 2026-11; this used to be a "no")*: a grip at the start of each row (keyboard: Alt + ArrowUp/ArrowDown on it); "Trả về thứ tự trong file" restores the file order; the export follows the order on screen. The order is not persisted and is reset when the file or the column mapping changes. No inline row editing needed (user decision).
 
 ## 9. Export
 - Purpose presets: **"In giấy hoặc decal"** (PDF, RGB, fonts embedded) and **"Gửi xưởng hoặc nhà in"** (PDF vector, text outlined, CMYK).
@@ -87,7 +90,11 @@ stop and report it (in Vietnamese) instead of silently deviating.
 - Remember the last used settings (type, size, font, palette or custom colours, mode) and reopen with them.
 - Saved custom sizes, editable list of quick templates.
 - Calibrated palette colours (Phase 5) are stored on the machine of the person who calibrated.
-- Explicitly NOT wanted: exporting/importing config files, drag-reorder rows, rank/title autocomplete, login, server storage. Keep the military users' workflow simple.
+- Also remembered: the text of the back page, the posts the user typed (suggestions).
+- Explicitly NOT wanted: exporting/importing config files, login, server storage. Keep the military users' workflow simple. (Drag-reorder rows and rank/title suggestions were on this list until the first user feedback; they are now features, see §2 and §8.)
+
+## 10b. Offline pack *(added after user feedback, 2026-11)*
+- For computers that never have Internet: `npm run pack:offline` makes `release/bien-chuc-danh-offline-<date>.zip` with the built app, a tiny PowerShell web server (`CHAY-APP.bat` + `server.ps1`, nothing to install, localhost only, port 8731), Vietnamese instructions and the user guide. A browser cannot run the app from `file://`, and the service worker needs `http://localhost` or https.
 
 ## 11. Colour test page (Phase 5)
 - A printable test page (red, yellow, frame) so a manager can print once and adjust the two locked colours to match the unit's printer. Normal users cannot change locked colours.

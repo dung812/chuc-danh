@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { ColorCalibration } from '../components/ColorCalibration';
-import { choiceClass, cx, SectionTitle } from '../components/ui';
+import { choiceClass, cx, SectionTitle, Segmented } from '../components/ui';
 import { downloadExport, downloadTestPage, printNow } from '../lib/actions';
-import { effectiveMode, MODE_NAMES, safeFileName } from '../lib/export';
+import { hasOwnBack } from '../lib/back';
+import { effectiveMode, MODE_NAMES, nupOf, safeFileName } from '../lib/export';
 import { pixelsFor } from '../lib/files/png';
 import { getFont } from '../lib/fonts';
 import { paletteOf } from '../lib/palettes';
-import { computeSheet, duplexEdge, pagesPerCopy, sheetMargin, sheetPaper } from '../lib/sheet';
+import { computeSheet, duplexEdge, nupGrid, pageCount, sheetMargin, sheetPaper } from '../lib/sheet';
 import { cmText, PRESETS, plateSizeMm } from '../lib/size';
 import { useStore, type ExportFormat } from '../store';
 
@@ -41,7 +42,6 @@ export function ExportScreen() {
   const mode = effectiveMode(style);
   // copies of every selected person (the Excel list) or of the plate being edited
   const copiesTotal = fromEditor ? copies : selectedPeople.reduce((t, p) => t + p.copies, 0);
-  const pages = copiesTotal * pagesPerCopy(mode);
   const fmt = FORMATS.find((f) => f.id === ex.format)!;
   const shop = ex.purpose === 'shop';
   const pdfLike = ex.format === 'pdf' || ex.format === 'zip';
@@ -49,7 +49,13 @@ export function ExportScreen() {
   // SVG and PNG carry no CMYK; a PNG is a picture, so it never has fonts or outlines
   const rgb = ex.color === 'rgb' || !pdfLike;
   const { w, h } = plateSizeMm(style);
-  const paper = sheetPaper(w, h, mode, { foldLine: ex.foldLine, crop: ex.crop, bleed: ex.bleed });
+  const marks = { foldLine: ex.foldLine, crop: ex.crop, bleed: ex.bleed };
+  // several plates per sheet: only for a PDF of 1 mặt plates (a ZIP holds one file per person)
+  const nupApplies = mode === 'single' && ex.format === 'pdf';
+  const nupInfo = nupGrid(w, h, ex.nupPaper, marks);
+  const nup = nupApplies ? nupOf(mode, { ...marks, nup: ex.nup, nupPaper: ex.nupPaper }, w, h) : null;
+  const pages = pageCount(copiesTotal, mode, nup);
+  const paper = nup ? nup.paper : sheetPaper(w, h, mode, marks);
   const font = getFont(style.fontId);
   const baseName = safeFileName(ex.fileName);
   const modeName = MODE_NAMES[mode];
@@ -157,6 +163,32 @@ export function ExportScreen() {
           {optionRow(ex.foldLine, () => patch({ foldLine: !ex.foldLine }), 'Vạch gập ở giữa', mode === 'fold' ? 'đường đứt nét ở giữa và hai vạch nhỏ bên lề' : 'chỉ dùng khi in gập đôi (hiện đang chọn kiểu khác)', mode !== 'fold')}
           {mode === 'duplex' &&
             optionRow(style.flipBack, () => patchStyle({ flipBack: !style.flipBack }), 'Xoay mặt sau 180°', 'bật khi in thử thấy mặt sau bị ngược (máy in lật giấy theo cạnh còn lại)')}
+          {optionRow(
+            ex.nup,
+            () => patch({ nup: !ex.nup, ...(ex.nup ? {} : { crop: true }) }),
+            'Xếp nhiều biển trên một tờ',
+            !nupApplies
+              ? 'chỉ dùng cho PDF kiểu 1 mặt (hiện đang chọn kiểu khác)'
+              : nupInfo.perPage < 2
+                ? `biển này quá lớn: tờ ${ex.nupPaper} chỉ xếp được ${nupInfo.perPage} biển`
+                : `mỗi tờ ${nupInfo.paper.short} xếp ${nupInfo.cols} × ${nupInfo.rows} = ${nupInfo.perPage} biển, có dấu cắt giữa các biển`,
+            !nupApplies,
+          )}
+          {ex.nup && nupApplies && (
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line2 px-5 py-3.5">
+              <div className="text-[14px] font-semibold">Khổ giấy</div>
+              <Segmented
+                label="Khổ giấy xếp biển"
+                value={ex.nupPaper}
+                onChange={(nupPaper) => patch({ nupPaper })}
+                options={[
+                  { value: 'A4', label: 'A4' },
+                  { value: 'A3', label: 'A3' },
+                ]}
+                className="w-[160px]"
+              />
+            </div>
+          )}
           {optionRow(ex.crop, () => patch({ crop: !ex.crop }), 'Dấu cắt', mode === 'duplex' ? 'nên bật khi in 2 mặt: cắt theo dấu là hai mặt khớp nhau' : 'ở bốn góc mỗi bảng để cắt đúng kích thước')}
           {optionRow(ex.bleed, () => patch({ bleed: !ex.bleed }), 'Tràn lề 3 mm', mode === 'duplex' ? 'nên bật khi in 2 mặt: hai mặt lệch nhau 1–2 mm vẫn không lộ viền trắng' : 'chỉ cần khi nhà in cắt xén cho bạn')}
           {png && (
@@ -207,7 +239,8 @@ export function ExportScreen() {
                 ['Số bảng', fromEditor ? `1 biển × ${n} bản` : copiesTotal === n ? `${n} người` : `${n} người · ${copiesTotal} bản`],
                 ['Kích thước', sizeLabel],
                 ['Font', `${font.short} (${png ? 'đã vẽ thành ảnh' : ex.outline ? 'đã chuyển thành nét' : pdfLike ? 'nhúng vào file' : 'chữ thật, máy mở file cần có font'})`],
-                ['Kiểu in', `${modeName} · giấy ${paper.short}`],
+                ['Kiểu in', `${modeName}${nup ? ` · ${nup.perPage} biển/tờ` : ''} · giấy ${paper.short}`],
+                ...(hasOwnBack(style, mode) ? [['Mặt sau', 'Chữ riêng (xem ở màn Từng bảng)']] : []),
                 ['Màu', rgb ? 'RGB' : 'CMYK'],
                 ['Bạn nhận', fmt.line(n, pages)],
                 ...(ex.format === 'svg' || png ? ([['Số bản', 'mỗi người 1 file, không nhân bản']] as const) : []),

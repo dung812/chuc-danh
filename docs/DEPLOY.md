@@ -73,6 +73,15 @@ Notes:
 - `public/_headers` is copied into `dist/` and applied by Cloudflare (it is not served itself). Limits: 100 rules, 2,000 characters per line, 25 MiB per file, 20,000 files (we use 6 rules and about 160 files).
 - When Git works again, pushes deploy by themselves as before (Cloudflare's build runs `npx wrangler deploy`, which reads the same `wrangler.jsonc`). Manual deploys and Git deploys can be mixed; the newest one is live.
 
+## Offline pack (computers with no Internet)
+`npm run pack:offline` builds the app and writes `release/bien-chuc-danh-offline-<date>.zip` (about 7 MB, `release/` is git-ignored). Copy it to the computers with a USB stick. Inside: `app/` (the built site), `CHAY-APP.bat` + `server.ps1` (a tiny local web server written in PowerShell: nothing to install, localhost only, port 8731, 8732... if busy), `HUONG-DAN-CAI-DAT.txt`, `HUONG-DAN/` (the user guide), `PHIEN-BAN.txt`.
+
+- Why a server: browsers refuse to run the app's modules from `file://`, and the service worker (offline mode, install as app) and "use fonts installed on this computer" need `http://localhost` or https. The service worker also makes the app work after the PowerShell window is closed, until the browser's cache is cleared.
+- If PowerShell scripts are blocked by policy, `CHAY-APP.bat` falls back to `python -m http.server` when Python exists; otherwise any web server pointed at `app/` works.
+- Update: ship a new zip; people unzip over the old folder and run `CHAY-APP.bat`; the browser offers "Có phiên bản mới". Settings stay as long as the address (`http://localhost:8731/`) and the browser stay the same.
+- Test hook: set `BCD_NO_BROWSER=1` to start the server without opening a browser (used for automated checks).
+- Checked on Windows 11 / PowerShell 5.1: correct MIME types, `_headers` and path traversal refused (404/403), and after one visit the app still opens and exports a PDF with the server stopped.
+
 ## Without Git (direct upload)
 `npm run build`, then Cloudflare → Workers & Pages → Create → Pages → **Upload assets**, name the project, drop the **contents** of `dist` (it contains `_headers`, `sw.js`, `manifest.webmanifest`). Repeat for each update. A project created this way cannot be switched to Git later.
 

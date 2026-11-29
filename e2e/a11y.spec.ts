@@ -19,6 +19,10 @@ test.describe('accessibility (axe)', () => {
     await page.getByRole('button', { name: /Chuẩn · đỏ, vàng/ }).click();
     await page.getByRole('button', { name: '2 mặt', exact: true }).click();
     await scan(page, 'editor, 2 mặt');
+    await page.getByLabel('Mặt sau có chữ khác mặt trước').check();
+    await page.getByRole('button', { name: 'Mặt sau', exact: true }).click();
+    await scan(page, 'editor, 2 mặt with a back of its own');
+    await page.getByLabel('Mặt sau có chữ khác mặt trước').uncheck();
     await page.getByRole('button', { name: '1 dòng' }).click();
     await page.getByRole('button', { name: 'Sửa danh sách' }).click();
     await scan(page, 'editor, 1 line, templates being edited');
@@ -33,6 +37,9 @@ test.describe('accessibility (axe)', () => {
     await scan(page, 'import, empty');
     await importRows(page, listRows(8, true));
     await scan(page, 'import, with a list');
+    await page.getByRole('button', { name: /^Đổi vị trí dòng 3:/ }).dragTo(page.getByRole('button', { name: /^Xem trước dòng 2/ }));
+    await expect(page.getByText('Danh sách đã đổi thứ tự')).toBeVisible();
+    await scan(page, 'import, list reordered');
     await page.locator('input[type=file]').first().setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 13]) });
     await expect(page.getByRole('alert').first()).toBeVisible();
     await scan(page, 'import, with an error message');
@@ -41,6 +48,9 @@ test.describe('accessibility (axe)', () => {
   test('export: each format, the workshop preset and the colour dialog', async ({ page }) => {
     await goExport(page);
     await scan(page, 'export');
+    await page.getByLabel(/Xếp nhiều biển trên một tờ/).check();
+    await scan(page, 'export, several plates per sheet');
+    await page.getByLabel(/Xếp nhiều biển trên một tờ/).uncheck();
     await page.getByRole('button', { name: /PNG · 300 hoặc 600 DPI/ }).click();
     await scan(page, 'export, PNG');
     await page.getByRole('button', { name: /Gửi xưởng hoặc nhà in/ }).click();

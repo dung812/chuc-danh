@@ -15,6 +15,8 @@ import {
 import { FONT_GROUPS, FONTS, type FontDef, type FontGroup } from "../lib/fonts";
 import { useLayoutState } from "../lib/measure";
 import { contrastRatio } from "../lib/color";
+import { hasOwnBack, mergeBack } from "../lib/back";
+import { RANKS, roleSuggestions } from "../lib/suggest";
 import { FREE_BG_SWATCHES, FREE_TEXT_SWATCHES } from "../lib/palettes";
 import { usePalettes } from "../lib/usePalettes";
 import {
@@ -94,6 +96,8 @@ function ContentSection() {
   const content = useStore((s) => s.content);
   const patchStyle = useStore((s) => s.patchStyle);
   const patch = useStore((s) => s.patchContent);
+  const recentRoles = useStore((s) => s.recentRoles);
+  const rememberRole = useStore((s) => s.rememberRole);
   return (
     <section className="flex flex-col gap-3">
       <SectionTitle>1 · Nội dung</SectionTitle>
@@ -113,6 +117,7 @@ function ContentSection() {
             label="Cấp bậc"
             value={content.rank}
             onChange={(rank) => patch({ rank })}
+            suggestions={RANKS}
           />
           <TextField
             id="name"
@@ -125,6 +130,8 @@ function ContentSection() {
             label="Chức vụ"
             value={content.role}
             onChange={(role) => patch({ role })}
+            suggestions={roleSuggestions(recentRoles)}
+            onBlur={() => rememberRole(content.role)}
           />
         </div>
       ) : (
@@ -152,7 +159,43 @@ function ContentSection() {
           Tự co chữ vừa khung
         </Check>
       </div>
+      {style.type === "mica" && style.mode === "duplex" && <BackFields />}
     </section>
+  );
+}
+
+/** "2 mặt": the back page shows the same text, or the text typed here (an empty box takes the front text). */
+function BackFields() {
+  const style = useStore((s) => s.style);
+  const back = useStore((s) => s.backContent);
+  const patchStyle = useStore((s) => s.patchStyle);
+  const patch = useStore((s) => s.patchBack);
+  return (
+    <div className="flex flex-col gap-3 rounded-[10px] border border-line bg-surface2 px-3.5 py-3">
+      <Check
+        checked={!style.backSame}
+        onChange={() => patchStyle({ backSame: !style.backSame })}
+      >
+        Mặt sau có chữ khác mặt trước
+      </Check>
+      {!style.backSame && (
+        <>
+          <p className="m-0 text-[12px] leading-normal text-muted">
+            Ô nào để trống thì lấy giống mặt trước. Khi in cả danh sách Excel,
+            chữ gõ ở đây dùng chung cho mọi người; ô để trống lấy theo từng người.
+          </p>
+          {style.lines === 3 ? (
+            <>
+              <TextField id="back-rank" label="Mặt sau · Cấp bậc" value={back.rank} onChange={(rank) => patch({ rank })} suggestions={RANKS} />
+              <TextField id="back-name" label="Mặt sau · Họ và tên" value={back.name} onChange={(name) => patch({ name })} />
+              <TextField id="back-role" label="Mặt sau · Chức vụ" value={back.role} onChange={(role) => patch({ role })} suggestions={roleSuggestions([])} />
+            </>
+          ) : (
+            <TextField id="back-single" label="Mặt sau · Nội dung (1 dòng)" value={back.single} onChange={(single) => patch({ single })} />
+          )}
+        </>
+      )}
+    </div>
   );
 }
 
@@ -626,11 +669,16 @@ function PreviewPane() {
   const crop = useStore((s) => s.export.crop);
   const bleed = useStore((s) => s.export.bleed);
   const [copiesText, setCopiesText] = useState(String(copies));
+  const backContent = useStore((s) => s.backContent);
+  const [side, setSide] = useState<"front" | "back">("front");
 
   const mica = style.type === "mica";
   const mode: PrintMode = mica ? style.mode : "single";
   const fold = mode === "fold";
-  const { layout, ready } = useLayoutState(style, content);
+  // "2 mặt" with a back of its own: the toolbar can show either side
+  const ownBack = hasOwnBack(style, mode);
+  const showBack = ownBack && side === "back";
+  const { layout, ready } = useLayoutState(style, showBack ? mergeBack(content, backContent) : content);
   const paper = sheetPaper(layout.w, layout.h, mode, { foldLine, crop, bleed });
 
   // The stage fills the space left between the toolbar and the footer; the plate is scaled to fit it.
@@ -688,6 +736,18 @@ function PreviewPane() {
           <span className="rounded-full bg-seg px-2.5 py-1 text-[12px] font-bold">
             Biển đồng · xuất file gửi xưởng
           </span>
+        )}
+        {ownBack && (
+          <Segmented
+            label="Xem mặt nào"
+            value={side}
+            onChange={setSide}
+            options={[
+              { value: "front", label: "Mặt trước" },
+              { value: "back", label: "Mặt sau" },
+            ]}
+            className="w-[220px] max-w-full"
+          />
         )}
         <span className="min-w-[320px] flex-1 text-[13px] text-ink3">
           {hint}

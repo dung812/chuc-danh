@@ -2,7 +2,7 @@ import fontkit from '@pdf-lib/fontkit';
 import { cmyk, degrees, Duplex, LineCapStyle, PDFDocument, rgb, type Color, type PDFFont, type PDFPage } from 'pdf-lib';
 import { hexToCmyk, parseHex } from '../color';
 import type { PlateLayout } from '../layout';
-import { copySheets, duplexEdge, pagesPerCopy, type Seg, type Sheet, type SheetOptions } from '../sheet';
+import { copySheets, duplexEdge, planPages, type NUpGrid, type Seg, type Sheet, type SheetOptions } from '../sheet';
 import type { PrintMode } from '../types';
 import { FaceCache, lineOutline, placeText, type Face, type FontBytesProvider } from './text';
 
@@ -20,6 +20,8 @@ const pt = (mm: number) => mm * PT_PER_MM;
 
 export interface PdfItem {
   layout: PlateLayout;
+  /** page 2 of a copy in "2 mặt", when the back has text of its own */
+  back?: PlateLayout;
   copies: number;
 }
 
@@ -29,6 +31,8 @@ export interface PdfJob {
   items: PdfItem[];
   mode: PrintMode;
   options: SheetOptions;
+  /** several plates per sheet ("1 mặt" only): the grid; see planPages */
+  nup?: NUpGrid | null;
   title?: string;
   /** colour operators: DeviceRGB (default) or DeviceCMYK (see docs/COLOR.md for the conversion) */
   color?: ColorMode;
@@ -105,25 +109,20 @@ export async function renderPdf(job: PdfJob, fontBytes: FontBytesProvider, onPro
   const pool = new FontPool(pdf);
   const colors = paint(job.color);
 
-  const total = job.items.reduce((n, i) => n + Math.max(1, Math.floor(i.copies)) * pagesPerCopy(job.mode), 0);
+  const plan = planPages(job.items, job.mode, job.options, job.nup);
+  const total = plan.length;
   let done = 0;
   let lastTick = Date.now();
   onProgress?.(0, total);
-  for (const item of job.items) {
-    const { layout } = item;
-    const sheets = copySheets(layout.w, layout.h, job.mode, job.options);
-    const faces = await cache.get(layout.font);
-    const pages = Math.max(1, Math.floor(item.copies)) * sheets.length;
-    for (let p = 0; p < pages; p++) {
-      const sheet = sheets[p % sheets.length];
-      await drawPage(pdf.addPage([pt(sheet.pageW), pt(sheet.pageH)]), sheet, layout, faces, pool, colors, !!job.outline);
-      done++;
-      // every ~50 ms: report and give the browser a turn (progress bar repaints, buttons stay alive)
-      if (Date.now() - lastTick > 50) {
-        onProgress?.(done, total);
-        await tick();
-        lastTick = Date.now();
-      }
+  for (const { sheet, layouts } of plan) {
+    const faces = await cache.get(layouts[0].font);
+    await drawPage(pdf.addPage([pt(sheet.pageW), pt(sheet.pageH)]), sheet, layouts, faces, pool, colors, !!job.outline);
+    done++;
+    // every ~50 ms: report and give the browser a turn (progress bar repaints, buttons stay alive)
+    if (Date.now() - lastTick > 50) {
+      onProgress?.(done, total);
+      await tick();
+      lastTick = Date.now();
     }
   }
   // "2 mặt": tell the PDF viewer to print on both sides, flipped on the edge that keeps the back upright
@@ -138,17 +137,21 @@ export async function renderPdf(job: PdfJob, fontBytes: FontBytesProvider, onPro
   return pdf.save();
 }
 
-async function drawPage(page: PDFPage, sheet: Sheet, layout: PlateLayout, faces: Face[], pool: FontPool, colors: ReturnType<typeof paint>, outline: boolean) {
+async function drawPage(page: PDFPage, sheet: Sheet, layouts: PlateLayout[], faces: Face[], pool: FontPool, colors: ReturnType<typeof paint>, outline: boolean) {
   const H = sheet.pageH;
   const X = (x: number) => pt(x);
   const Y = (y: number) => pt(H - y); // layout y grows downwards, PDF y upwards
-  const bg = colors.of(layout.bg);
-  const frame = colors.of(layout.frameColor);
-  const ink = colors.of(layout.textColor);
+  // the plate in cell i is layouts[i] (the same one in every cell, except on a sheet of several different plates)
+  const layoutAt = (i: number) => layouts[Math.min(i, layouts.length - 1)];
 
-  if (sheet.bleed) page.drawRectangle({ x: X(sheet.bleed.x), y: Y(sheet.bleed.y + sheet.bleed.h), width: pt(sheet.bleed.w), height: pt(sheet.bleed.h), color: bg });
+  // one bleed area per plate (or one for the whole sheet of a folded card): painted in the background colour of its plate
+  sheet.bleeds.forEach((b, i) => page.drawRectangle({ x: X(b.x), y: Y(b.y + b.h), width: pt(b.w), height: pt(b.h), color: colors.of(layoutAt(i).bg) }));
 
-  for (const cell of sheet.cells) {
+  for (const [cellIndex, cell] of sheet.cells.entries()) {
+    const layout = layoutAt(cellIndex);
+    const bg = colors.of(layout.bg);
+    const frame = colors.of(layout.frameColor);
+    const ink = colors.of(layout.textColor);
     page.drawRectangle({ x: X(cell.x), y: Y(cell.y + cell.h), width: pt(cell.w), height: pt(cell.h), color: bg });
     const half = layout.border / 2;
     page.drawRectangle({

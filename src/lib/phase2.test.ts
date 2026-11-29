@@ -22,6 +22,8 @@ describe('persistence', () => {
       savedSizes: [{ id: 'a', name: 'Bàn họp', w: 200, h: 100 }],
       quickTemplates: ['BAN QUÂN LỰC'],
       paletteOverrides: { blue: { bg: '#102A66', fg: '#FFFFFF' } },
+      backContent: { rank: '', name: '', role: 'Khách mời', single: '' },
+      recentRoles: ['Chỉ huy trưởng cụm'],
     };
     expect(sanitize(saved)).toEqual(saved);
   });
@@ -60,7 +62,7 @@ describe('persistence', () => {
     expect(sanitize({ quickTemplates: ['A', 'A', 7, '  b  ', ''] }).quickTemplates).toEqual(['A', 'b']);
   });
   it('migrate validates data from any older version', () => {
-    expect(STORAGE_VERSION).toBe(4);
+    expect(STORAGE_VERSION).toBe(5);
     expect(migrate({ style: { fontId: 'times' } }, 0).style.fontId).toBe('times');
     expect(migrate('broken', 0)).toEqual(defaultPersisted());
   });
@@ -74,6 +76,14 @@ describe('persistence', () => {
     expect([v4.mode, v4.flipBack]).toEqual(['duplex', true]);
     expect(migrate({ style: { mode: 'double' } }, 3).style.flipBack).toBe(false);
     expect(sanitize({ style: { mode: 'triple', flipBack: 'yes' } }).style).toMatchObject({ mode: 'single', flipBack: false });
+    // version 5: back page text and recent posts; older data has none and the back is the same as the front
+    const v5 = migrate({ style: { mode: 'duplex' } }, 4);
+    expect([v5.style.backSame, v5.backContent, v5.recentRoles]).toEqual([true, { rank: '', name: '', role: '', single: '' }, []]);
+    const own = sanitize({ style: { backSame: false }, backContent: { role: 'Khách mời', name: 7 }, recentRoles: ['  Trưởng  đoàn ', 'trưởng đoàn', 5, 'Tư lệnh', ''] });
+    expect(own.style.backSame).toBe(false);
+    expect(own.backContent).toEqual({ rank: '', name: '', role: 'Khách mời', single: '' });
+    // a built-in post is not stored again; blanks and duplicates (any case) are dropped
+    expect(own.recentRoles).toEqual(['Trưởng đoàn']);
     // data saved before version 3 (locked palette) opens unchanged
     expect(migrate({ style: { paletteId: 'blue' } }, 2).style.paletteId).toBe('blue');
   });

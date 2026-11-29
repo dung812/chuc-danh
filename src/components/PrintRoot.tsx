@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
-import { copySheets, type Seg, type Sheet } from '../lib/sheet';
-import { useStore, type PrintJob } from '../store';
+import { planPages, type Seg, type Sheet } from '../lib/sheet';
+import type { PlateLayout } from '../lib/layout';
+import { useStore } from '../store';
 import { PlateGroup } from './PlatePreview';
 
 /** Marks are black hairlines (0.5 pt) like the ones in the PDF. */
@@ -11,13 +12,15 @@ function Line({ s, color, width, dash }: { s: Seg; color: string; width: number;
 }
 
 /** One printed page, drawn from the same Sheet geometry the PDF uses. SVG sized in mm, so 100% print scale is true size. */
-function PageSvg({ job, index, sheet }: { job: PrintJob; index: number; sheet: Sheet }) {
-  const { layout } = job.items[index];
+function PageSvg({ layouts, sheet }: { layouts: PlateLayout[]; sheet: Sheet }) {
+  const layoutAt = (i: number) => layouts[Math.min(i, layouts.length - 1)];
   return (
     <svg width={`${sheet.pageW}mm`} height={`${sheet.pageH}mm`} viewBox={`0 0 ${sheet.pageW} ${sheet.pageH}`} className="block">
-      {sheet.bleed && <rect x={sheet.bleed.x} y={sheet.bleed.y} width={sheet.bleed.w} height={sheet.bleed.h} fill={layout.bg} />}
+      {sheet.bleeds.map((b, i) => (
+        <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill={layoutAt(i).bg} />
+      ))}
       {sheet.cells.map((c, i) => (
-        <PlateGroup key={i} layout={layout} x={c.x} y={c.y} rotate={c.rotate} hints={false} />
+        <PlateGroup key={i} layout={layoutAt(i)} x={c.x} y={c.y} rotate={c.rotate} hints={false} />
       ))}
       {sheet.foldLine && <Line s={sheet.foldLine} color="#fff" width={0.5} dash="3 2" />}
       {sheet.foldTicks.map((t, i) => (
@@ -68,19 +71,15 @@ export function PrintRoot() {
   }, [job, clear]);
 
   if (!job || !job.items.length) return null;
-  // same pages, in the same order, as the PDF (front and back for "2 mặt")
-  const pages: { item: number; sheet: Sheet }[] = [];
-  job.items.forEach((it, i) => {
-    const sheets = copySheets(it.layout.w, it.layout.h, job.mode, job.options);
-    for (let c = 0; c < it.copies; c++) for (const sheet of sheets) pages.push({ item: i, sheet });
-  });
+  // the very pages of the PDF, in the same order (front and back for "2 mặt", several plates per sheet when asked)
+  const pages = planPages(job.items, job.mode, job.options, job.nup);
   const first = pages[0].sheet;
   return (
     <div className="print-root" aria-hidden="true">
       <style>{`@page { size: ${first.pageW}mm ${first.pageH}mm; margin: 0 }`}</style>
       {pages.map((pg, p) => (
         <div key={p} className="print-page" style={{ width: `${first.pageW}mm`, height: `${first.pageH}mm` }}>
-          <PageSvg job={job} index={pg.item} sheet={pg.sheet} />
+          <PageSvg layouts={pg.layouts} sheet={pg.sheet} />
         </div>
       ))}
     </div>

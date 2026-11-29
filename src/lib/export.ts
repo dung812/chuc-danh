@@ -1,6 +1,7 @@
+import { hasOwnBack, mergeBack } from './back';
 import { computeLayout, missingField, type PlateLayout } from './layout';
 import { canvasMeasurer, loadFont } from './measure';
-import { pagesPerCopy, type SheetOptions } from './sheet';
+import { nupGrid, pageCount, type NUpGrid, type SheetOptions } from './sheet';
 import type { Person, PlateContent, PlateStyle, PrintMode } from './types';
 
 /**
@@ -16,6 +17,8 @@ export const effectiveMode = (style: Pick<PlateStyle, 'type' | 'mode'>): PrintMo
 
 export interface PlateItem {
   layout: PlateLayout;
+  /** "2 mặt" with a back of its own: the layout of the back page */
+  back?: PlateLayout;
   copies: number;
   /** what to tell the user about this plate if it is incomplete, e.g. "dòng 3" */
   label: string;
@@ -28,10 +31,18 @@ export interface PlateItem {
 const contentOf = (p: Person): PlateContent => ({ rank: p.rank, name: p.name, role: p.role, single: p.name });
 
 /** Lays plates out with the real font (loaded first), the same measurement as the preview. */
-export async function buildItems(style: PlateStyle, entries: { content: PlateContent; copies: number; label: string; name?: string }[]): Promise<PlateItem[]> {
-  await loadFont(style.fontId, entries.flatMap((e) => [e.content.rank, e.content.name, e.content.role, e.content.single]));
+export async function buildItems(
+  style: PlateStyle,
+  entries: { content: PlateContent; copies: number; label: string; name?: string }[],
+  /** text of the back page ("2 mặt" with "Mặt sau khác mặt trước"); boxes left empty take the front text */
+  backContent?: PlateContent,
+): Promise<PlateItem[]> {
+  const ownBack = !!backContent && hasOwnBack(style);
+  const backOf = (c: PlateContent) => (ownBack ? mergeBack(c, backContent) : null);
+  await loadFont(style.fontId, entries.flatMap((e) => [e.content, backOf(e.content)].flatMap((c) => (c ? [c.rank, c.name, c.role, c.single] : []))));
   return entries.map((e) => ({
     layout: computeLayout(style, e.content, canvasMeasurer),
+    back: backOf(e.content) ? computeLayout(style, backOf(e.content)!, canvasMeasurer) : undefined,
     copies: e.copies,
     label: e.label,
     missing: missingField(style, e.content),
@@ -39,12 +50,26 @@ export async function buildItems(style: PlateStyle, entries: { content: PlateCon
   }));
 }
 
-export const itemsOfPeople = (style: PlateStyle, people: Person[]) =>
-  buildItems(style, people.map((p) => ({ content: contentOf(p), copies: p.copies, label: `dòng ${p.row}${p.name ? ' · ' + p.name : ''}` })));
+export const itemsOfPeople = (style: PlateStyle, people: Person[], backContent?: PlateContent) =>
+  buildItems(style, people.map((p) => ({ content: contentOf(p), copies: p.copies, label: `dòng ${p.row}${p.name ? ' · ' + p.name : ''}` })), backContent);
 
-export const itemOfEditor = (style: PlateStyle, content: PlateContent, copies: number) => buildItems(style, [{ content, copies, label: 'biển đang soạn' }]);
+export const itemOfEditor = (style: PlateStyle, content: PlateContent, copies: number, backContent?: PlateContent) =>
+  buildItems(style, [{ content, copies, label: 'biển đang soạn' }], backContent);
 
-export const totalPages = (items: { copies: number }[], mode: PrintMode) => items.reduce((n, i) => n + i.copies * pagesPerCopy(mode), 0);
+/** Pages of a job: copies x pages per copy, or fewer when several plates share a sheet. */
+export const totalPages = (items: { copies: number }[], mode: PrintMode, nup: NUpGrid | null = null) =>
+  pageCount(
+    items.reduce((n, i) => n + i.copies, 0),
+    mode,
+    nup,
+  );
+
+/** The grid of "Xếp nhiều biển trên một tờ" when it is switched on and applies (1 mặt, and at least 2 plates fit); otherwise null. */
+export function nupOf(mode: PrintMode, o: SheetOptions & { nup: boolean; nupPaper: 'A4' | 'A3' }, plateW: number, plateH: number): NUpGrid | null {
+  if (!o.nup || mode !== 'single') return null;
+  const g = nupGrid(plateW, plateH, o.nupPaper, o);
+  return g.perPage >= 2 ? g : null;
+}
 
 export interface Preflight {
   /** things worth a "continue anyway?" */
@@ -67,7 +92,8 @@ export function preflight(items: PlateItem[], opts: { embeds: boolean }): Prefli
     }
   }
 
-  const glyph = items.filter((i) => i.layout.missing.length);
+  // the back page of "2 mặt" is checked too
+  const glyph = items.flatMap((i) => (i.back ? [i, { ...i, layout: i.back }] : [i])).filter((i) => i.layout.missing.length);
   if (glyph.length) {
     const chars = [...new Set(glyph.flatMap((i) => i.layout.missing))].slice(0, 12).join(' ');
     warnings.push(`Font "${font?.label}" không có chữ: ${chars} (${glyph.length === 1 ? glyph[0].label : glyph.length + ' bảng'}). Chữ này sẽ in sai hoặc bị trống.`);
@@ -100,6 +126,8 @@ export interface FileRequest {
   format: 'pdf' | 'zip' | 'svg' | 'png';
   mode: PrintMode;
   options: SheetOptions;
+  /** several plates per sheet; PDF only */
+  nup?: NUpGrid | null;
   color: 'rgb' | 'cmyk';
   outline: boolean;
   dpi: number;
@@ -110,7 +138,7 @@ export interface FileRequest {
 /** Makes the file(s). pdf-lib, fontkit, fflate and the file builders are downloaded here, not at page load. */
 export async function makeFiles(req: FileRequest, onProgress?: (done: number, total: number) => void): Promise<{ blob: Blob; fileName: string; files: number }> {
   const [{ buildExport }, { browserFontBytes }] = await Promise.all([import('./files/build'), import('./pdf/fontFiles')]);
-  return buildExport({ ...req, items: req.items.map(({ layout, copies, name }) => ({ layout, copies, name })) }, browserFontBytes, onProgress);
+  return buildExport({ ...req, items: req.items.map(({ layout, back, copies, name }) => ({ layout, back, copies, name })) }, browserFontBytes, onProgress);
 }
 
 /** Hands a file to the browser's download. */

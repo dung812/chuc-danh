@@ -49,6 +49,7 @@ Thanh trên cùng có 3 tab: **Từng bảng** (làm 1 biển), **Nhập từ Ex
 - **3 dòng:** Cấp bậc, Họ và tên, Chức vụ. **1 dòng:** một dòng chữ lớn (dùng cho "BAN TỔ CHỨC", "ĐẠI BIỂU"...).
 - **Tự động IN HOA** (bật sẵn): gõ chữ thường, biển vẫn in hoa đúng dấu tiếng Việt.
 - **Tự co chữ vừa khung** (bật sẵn): tên hay chức vụ dài thì chữ tự nhỏ lại cho vừa khung, chiếm tối đa 80% bề rộng biển. Chức vụ quá dài sẽ **xuống 2 dòng**. Dưới biển có dòng báo, ví dụ "Chức vụ co còn 83%" hoặc "Chức vụ xuống 2 dòng". Nếu tắt tính năng này mà chữ dài quá, app báo **"tràn khung"** bằng chữ đỏ.
+- **Gợi ý khi gõ:** bấm vào ô **Cấp bậc** hoặc **Chức vụ** (hoặc gõ vài chữ đầu) sẽ hiện danh sách gợi ý: các cấp bậc từ Đại tướng đến Binh nhì, các chức vụ thường gặp, và **những chức vụ bạn đã gõ trước đây** (hiện trên cùng, nhớ trên máy này). Chọn một gợi ý hoặc cứ gõ tự do, app không bắt buộc dùng gợi ý.
 - Ô nào để trống, biển hiện **chữ gợi ý mờ** ("HỌ VÀ TÊN") kèm lời nhắc. Chữ mờ này **không** được in ra.
 
 #### Mẫu nhanh (khi chọn 1 dòng)
@@ -83,6 +84,8 @@ Muốn thêm hoặc bớt: bấm **Sửa danh sách**, gõ tên mẫu mới rồ
 | **2 mặt** | Máy in **in được 2 mặt**: một tờ giấy, mặt trước và mặt sau **trùng khít nhau**, chỉ cần cắt phần giấy thừa xung quanh. Xem cách in bên dưới. |
 | **Gập đôi** | Biển đứng tự đứng được: một tờ giấy có hai nửa, **nửa trên chữ lộn ngược**, gập ở vạch giữa. Biển 24 × 12,5 cần giấy **A3**. |
 | **2 trang (dán)** | Máy in không in được 2 mặt: xuất 2 trang giống nhau, in rồi **dán lưng vào nhau**. |
+
+**Mặt sau khác mặt trước (chế độ 2 mặt):** mặc định hai mặt giống nhau. Muốn mặt sau có chữ khác (ví dụ mặt trước cho khán giả ghi đủ họ tên, mặt sau cho người ngồi ghi "KHÁCH MỜI"): ở mục **1 · Nội dung** tick **Mặt sau có chữ khác mặt trước** rồi gõ vào các ô **Mặt sau**. Ô nào **để trống thì lấy giống mặt trước**. Nút **Mặt trước / Mặt sau** phía trên biển để xem từng mặt. Khi xuất cả danh sách Excel, chữ gõ ở các ô Mặt sau **dùng chung cho mọi người**, ô để trống lấy theo từng người (ví dụ chỉ gõ Chức vụ mặt sau = "Đại biểu" thì mặt sau của mọi người là họ tên của họ kèm chức vụ "Đại biểu").
 
 **In chế độ 2 mặt:**
 1. Chọn **2 mặt**. App tự bật **Dấu cắt** và **Tràn lề 3 mm** (nền màu tràn ra ngoài đường cắt, nên hai mặt có lệch 1–2 mm cũng không lộ viền trắng).
@@ -139,8 +142,9 @@ Mỗi **dòng** là một biển. Các cột:
    - **Tên dài, tự co chữ** (vàng): vẫn in được, chữ sẽ nhỏ lại.
    - **Thiếu cấp bậc / họ tên / chức vụ** hoặc **Font thiếu chữ** (đỏ): cần sửa. Dòng thiếu thông tin **mặc định không được chọn**.
 4. Bấm vào một dòng để **xem trước biển** ở bên phải. Dùng ô vuông đầu dòng để chọn hoặc bỏ chọn; ô trên đầu cột chọn tất cả; nút **Chỉ chọn các dòng không lỗi** để bỏ các dòng đỏ.
-5. Sửa **Số bản** từng người nếu cần. Muốn đổi kiểu biển (kích thước, font, màu, gập đôi) cho cả danh sách, bấm **Sửa kiểu in cho cả danh sách**.
-6. Bấm **Xuất N bảng đã chọn** để sang màn Xuất file.
+5. **Đổi thứ tự:** kéo biểu tượng sáu chấm ở đầu dòng rồi thả vào chỗ muốn đặt (ví dụ xếp theo thứ bậc cho hội nghị). Dùng bàn phím: chọn nút sáu chấm rồi nhấn **Alt + mũi tên lên/xuống**. File xuất ra theo đúng thứ tự đang hiện. Nút **Trả về thứ tự trong file** đưa danh sách về như trong Excel. Đổi cách ghép cột hoặc chọn lại file thì thứ tự cũng quay về như file.
+6. Sửa **Số bản** từng người nếu cần. Muốn đổi kiểu biển (kích thước, font, màu, gập đôi) cho cả danh sách, bấm **Sửa kiểu in cho cả danh sách**.
+7. Bấm **Xuất N bảng đã chọn** để sang màn Xuất file.
 
 ![Nhập từ Excel](huong-dan/05-nhap-excel-danh-sach.png)
 
@@ -174,6 +178,7 @@ SVG và PNG: một biển thì ra file riêng, nhiều biển thì nén thành Z
 - **Hệ màu:** RGB (máy in văn phòng) hoặc CMYK (nhà in, xưởng). SVG và PNG luôn RGB.
 - **Chuyển chữ thành đường nét (outline):** chữ thành hình, không cần font. Nên bật khi gửi xưởng. Sau đó không sửa chữ được nữa. (PNG không cần.)
 - **Vạch gập ở giữa:** đường đứt nét và hai vạch nhỏ ở lề, chỉ khi in gập đôi.
+- **Xếp nhiều biển trên một tờ:** dành cho biển nhỏ (thẻ đại biểu, biển 15 × 9 cm...). Thay vì mỗi biển một tờ A4, app xếp nhiều biển lên một tờ (ví dụ thẻ 9 × 5,4 cm xếp 8 cái trên A4), có dấu cắt giữa các biển để cắt cho nhanh. Chọn khổ **A4** hoặc **A3** (app tự xoay giấy cho xếp được nhiều nhất). Dòng mô tả cho biết mỗi tờ xếp được bao nhiêu biển. Biển quá lớn (mỗi tờ chỉ được 1 cái) thì app báo. Chỉ dùng cho **PDF** kiểu **1 mặt**; khi bật, **Dấu cắt** tự được bật. Cả nút **In ngay** cũng xếp như vậy. Danh sách nhiều người thì các biển xếp liền nhau theo thứ tự, tờ cuối có thể chưa đầy.
 - **Dấu cắt:** vạch ở bốn góc để cắt đúng kích thước.
 - **Tràn lề 3 mm:** nền tràn ra ngoài 3 mm, chỉ cần khi nhà in cắt xén cho bạn.
 - **Độ nét ảnh** (PNG): 300 hoặc 600 DPI. App ghi sẵn độ nét vào file nên dán vào Word ra đúng 24 × 12,5 cm.
@@ -225,11 +230,16 @@ Màu đã chỉnh được dùng cho xem trước, in và **mọi file xuất**,
 
 ---
 
+### Máy không có Internet: gói chạy offline
+Cách ở trên cần mở app **một lần** khi có mạng. Với máy **không bao giờ có Internet**, người quản lý dùng **gói offline**: một file zip (khoảng 7 MB) chép vào máy bằng USB, giải nén rồi bấm đúp **CHAY-APP.bat**. Trình duyệt tự mở app tại địa chỉ `http://localhost:8731/`; giữ cửa sổ đen mở trong lúc dùng, đóng cửa sổ đen là tắt. Chi tiết (cài đặt, cập nhật, nếu không chạy được) nằm trong file **HUONG-DAN-CAI-DAT.txt** ngay trong gói. Cách làm gói: xem `docs/DEPLOY.md`, mục "Offline pack".
+
+---
+
 ## 9. App nhớ gì, quên gì
 
-**Nhớ trên máy này** (lần sau mở lại vẫn còn): loại biển, font, bảng màu, kích thước, chế độ in, nội dung đang gõ, kích thước đã lưu, mẫu nhanh, font bạn tải lên, màu chuẩn đã chỉnh.
+**Nhớ trên máy này** (lần sau mở lại vẫn còn): loại biển, font, bảng màu, kích thước, chế độ in, nội dung đang gõ, kích thước đã lưu, mẫu nhanh, font bạn tải lên, màu chuẩn đã chỉnh, chữ mặt sau, các chức vụ bạn đã gõ.
 
-**Không nhớ:** danh sách Excel, số bản, lựa chọn ở màn Xuất file.
+**Không nhớ:** danh sách Excel (kể cả thứ tự bạn đã kéo), số bản, lựa chọn ở màn Xuất file.
 
 **Không gửi đi đâu cả.** App không có máy chủ, không tài khoản, không theo dõi. Mọi thứ nằm trong trình duyệt của máy bạn.
 
@@ -263,15 +273,15 @@ Muốn xoá hết những gì app đã nhớ: trong Chrome/Edge vào **Cài đ�
 | Nhóm | Tính năng |
 |---|---|
 | **Loại biển** | Mica để bàn (3 bảng màu có sẵn hoặc Tuỳ chỉnh); Đồng đế gỗ (màu tự do). |
-| **Nội dung** | 3 dòng hoặc 1 dòng; tự IN HOA đúng dấu tiếng Việt; tự co chữ vừa khung; chức vụ dài tự xuống 2 dòng; mẫu nhanh có thể sửa. |
+| **Nội dung** | 3 dòng hoặc 1 dòng; tự IN HOA đúng dấu tiếng Việt; tự co chữ vừa khung; chức vụ dài tự xuống 2 dòng; mẫu nhanh có thể sửa; gợi ý cấp bậc và chức vụ khi gõ. |
 | **Font** | 14 font có sẵn đủ dấu tiếng Việt; tải font .ttf/.otf; dùng font cài trên máy; cảnh báo thiếu chữ, thiếu dấu, font cấm nhúng. |
 | **Kích thước** | Lớn 24 × 12,5 cm; Nhỏ 15 × 9 cm (ước lượng); tuỳ chỉnh theo cm; lưu và đặt tên kích thước. |
 | **Chế độ in** | 1 mặt; 2 mặt (một tờ in hai mặt, hai mặt trùng khít); Gập đôi (một tờ, nửa trên lộn ngược); 2 trang (dán). Tự chọn giấy A5/A4/A3. |
-| **In** | In ngay (khổ giấy và lề đã đặt sẵn, đúng tỉ lệ); Số bản 1 đến 200. |
-| **Excel** | Đọc .xlsx và .csv; tự nhận cột và dòng tiêu đề; file mẫu; số bản từng người; trạng thái từng dòng; xem trước; tối đa 500 người. |
+| **In** | In ngay (khổ giấy và lề đã đặt sẵn, đúng tỉ lệ); Số bản 1 đến 200; xếp nhiều biển nhỏ trên một tờ (A4/A3); mặt sau có chữ riêng ở chế độ 2 mặt. |
+| **Excel** | Đọc .xlsx và .csv; tự nhận cột và dòng tiêu đề; file mẫu; số bản từng người; trạng thái từng dòng; xem trước; **kéo thả đổi thứ tự**; tối đa 500 người. |
 | **Xuất file** | PDF gộp; ZIP mỗi người một PDF; SVG; PNG 300/600 DPI; RGB hoặc CMYK; chữ thành đường nét; vạch gập, dấu cắt, tràn lề 3 mm. |
 | **Màu** | Trang test màu; chỉnh màu chuẩn theo máy in của đơn vị; khôi phục màu gốc. |
-| **Tiện ích** | Nhớ cài đặt; dùng không cần mạng; cài như ứng dụng; báo khi có bản mới. |
+| **Tiện ích** | Nhớ cài đặt; dùng không cần mạng; cài như ứng dụng; gói offline cho máy không có Internet; báo khi có bản mới. |
 | **Riêng tư** | Mọi thứ xử lý trên máy bạn; không tài khoản, không gửi dữ liệu. |
 
 Thắc mắc hoặc phát hiện lỗi? Chụp màn hình (kèm thông báo đỏ nếu có) và gửi cho người phụ trách app.

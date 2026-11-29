@@ -39,6 +39,12 @@ Việc này chỉ làm được trên máy in thật. Mất khoảng 15 phút. C
 4. Soi tờ giấy lên đèn, đo độ lệch giữa khung mặt trước và mặt sau theo chiều ngang và dọc (mm): ______ / ______. Dưới 3 mm thì tràn lề 3 mm che được viền trắng.
 5. Cắt theo dấu cắt: hai mặt có lộ viền trắng ở cạnh nào không? Màu có thấm sang mặt kia không (ghi loại giấy)?
 
+## Phép thử 5c: xếp nhiều biển trên một tờ
+1. Chọn kích thước nhỏ (ví dụ tuỳ chỉnh 9 × 5,4 cm), Số bản 8, vào **Xuất file**, tick **Xếp nhiều biển trên một tờ** (khổ A4). Tải PDF.
+2. In ở 100%. Đo bằng thước: mỗi biển đúng 90 × 54 mm (lệch không quá 1 mm); các biển cách nhau đều; dấu cắt nằm ở góc từng biển.
+3. Cắt theo dấu cắt bằng dao hoặc kéo: không dính chữ, không còn viền trắng nếu đã bật Tràn lề 3 mm.
+4. Thử thêm: danh sách Excel 20 người với khổ A3; tờ cuối chưa đầy có đúng số biển không.
+
 ## Ghi nhận cho người làm app
 - Máy in (hãng, model), loại giấy, trình duyệt dùng: ______________
 - Có chỗ nào sai kích thước, sai màu, mất dấu, lệch khi gập? Chụp ảnh gửi lại.

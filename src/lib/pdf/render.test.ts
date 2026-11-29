@@ -7,7 +7,7 @@ import coverage from '../fontCoverage.generated.json';
 import { glyphSetFromRanges } from '../glyphs';
 import { FONTS, type FontDef } from '../fonts';
 import { computeLayout } from '../layout';
-import { computeSheet, copySheets, duplexEdge, sheetMargin, type SheetOptions } from '../sheet';
+import { computeSheet, copySheets, duplexEdge, nupGrid, sheetMargin, type SheetOptions } from '../sheet';
 import type { PlateContent, PlateStyle } from '../types';
 import { PT_PER_MM, renderPdf, type FontBytesProvider, type PdfJob } from './render';
 
@@ -211,6 +211,51 @@ describe('PDF output', () => {
     });
     const doc = await PDFDocument.load(bytes, { updateMetadata: false });
     expect(doc.catalog.getViewerPreferences()?.getDuplex()).toBe(Duplex.DuplexFlipLongEdge);
+  });
+  it('"2 mặt" with a back of its own: page 2 of each copy shows the back text', async () => {
+    const front = layoutOf({}, { name: 'Lê An' });
+    const back = layoutOf({}, { name: 'Hà Bình', role: 'Khách mời' });
+    const bytes = await renderPdf({ items: [{ layout: front, back, copies: 2 }], mode: 'duplex', options: none }, files);
+    const words = async (p: number) => (await textOf(bytes, p)).replace(/\|/g, '');
+    expect(await words(1)).toContain('LÊ AN');
+    expect(await words(2)).toContain('HÀ BÌNH');
+    expect(await words(2)).toContain('KHÁCH MỜI');
+    expect(await words(3)).toContain('LÊ AN');
+    expect(await words(4)).toContain('HÀ BÌNH');
+    expect((await PDFDocument.load(bytes, { updateMetadata: false })).getPageCount()).toBe(4);
+  });
+  it('several plates per sheet: A4 portrait with a grid, the last sheet partly filled, one bleed and one set of marks per plate', async () => {
+    const small = layoutOf({ presetId: 'custom', customW: '9', customH: '5,4' }, { name: 'Lê An' });
+    const opts: SheetOptions = { foldLine: false, crop: true, bleed: true };
+    const grid = nupGrid(90, 54, 'A4', opts);
+    expect(grid.perPage).toBeGreaterThan(4);
+    const per = grid.perPage;
+    const progress: number[] = [];
+    const bytes = await renderPdf({ items: [{ layout: small, copies: per + 3 }], mode: 'single', options: opts, nup: grid }, files, (d) => progress.push(d));
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    expect(doc.getPageCount()).toBe(2);
+    expect(progress[progress.length - 1]).toBe(2);
+    const [w, h] = [grid.paper.w, grid.paper.h];
+    for (const page of [0, 1]) {
+      const sz = doc.getPage(page).getSize();
+      expect(Math.abs(sz.width - w * PT_PER_MM)).toBeLessThan(0.05);
+      expect(Math.abs(sz.height - h * PT_PER_MM)).toBeLessThan(0.05);
+    }
+    // per plate: bleed rectangle, plate rectangle, frame rectangle
+    expect((await rects(bytes, 0)).rects).toHaveLength(per * 3);
+    expect((await rects(bytes, 1)).rects).toHaveLength(3 * 3);
+    // every plate carries its text
+    const t = (await textOf(bytes, 2)).replace(/\|/g, '');
+    expect(t.match(/LÊ AN/g)).toHaveLength(3);
+    // plate rectangles are 90 x 54 mm and inside the page margins
+    const plates = (await rects(bytes, 0)).rects.filter((r) => Math.abs(mm(r[2]) - 90) < 0.01 && Math.abs(mm(r[3]) - 54) < 0.01);
+    expect(plates).toHaveLength(per);
+    for (const [x, y, rw, rh] of plates) {
+      expect(mm(x)).toBeGreaterThanOrEqual(8 - 0.01);
+      expect(mm(x + rw)).toBeLessThanOrEqual(w - 8 + 0.01);
+      expect(mm(y)).toBeGreaterThanOrEqual(8 - 0.01);
+      expect(mm(y + rh)).toBeLessThanOrEqual(h - 8 + 0.01);
+    }
   });
   it('sets title and producer without personal data', async () => {
     const doc = await PDFDocument.load(await renderPdf({ ...job(), title: 'Hội nghị' }, files), { updateMetadata: false });

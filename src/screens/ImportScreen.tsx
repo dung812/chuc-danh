@@ -4,13 +4,13 @@ import { Check, cx, Pill, SectionTitle } from '../components/ui';
 import { columnLabel, columnsWithData, type Field } from '../lib/excel/parse';
 import { makeTemplate } from '../lib/excel/read';
 import { currentSheet } from '../lib/excel/state';
-import { effectiveMode, MODE_NAMES, saveBlob } from '../lib/export';
+import { effectiveMode, MODE_NAMES, nupOf, saveBlob } from '../lib/export';
 import { getFont } from '../lib/fonts';
 import { computeLayout, missingField } from '../lib/layout';
 import { MAX_COPIES } from '../lib/limits';
 import { canvasMeasurer, useFontsReady, useLayout } from '../lib/measure';
 import { paletteOf, usesFreeColors } from '../lib/palettes';
-import { pagesPerCopy, sheetPaper } from '../lib/sheet';
+import { pageCount, sheetPaper } from '../lib/sheet';
 import { cmText, PRESETS, plateSizeMm } from '../lib/size';
 import type { NoteLevel, Person, PlateStyle } from '../lib/types';
 import { useStore } from '../store';
@@ -59,6 +59,9 @@ export function ImportScreen() {
   const selectIds = useStore((s) => s.selectIds);
   const setPreview = useStore((s) => s.setPreview);
   const setPersonCopies = useStore((s) => s.setPersonCopies);
+  const movePerson = useStore((s) => s.movePerson);
+  const nudgePerson = useStore((s) => s.nudgePerson);
+  const resetOrder = useStore((s) => s.resetOrder);
   const loadFile = useStore((s) => s.loadFile);
   const setOptions = useStore((s) => s.setImportOptions);
   const go = useStore((s) => s.go);
@@ -87,8 +90,10 @@ export function ImportScreen() {
   const pal = paletteOf(style);
   const sizeLabel = style.presetId === 'custom' ? `${cmText(w)} × ${cmText(h)} cm` : PRESETS.find((x) => x.id === style.presetId)!.label.replace(' *', '');
   const modeName = MODE_NAMES[mode];
-  const pages = selected.reduce((n, p) => n + p.copies * pagesPerCopy(mode), 0);
   const copiesTotal = selected.reduce((n, p) => n + p.copies, 0);
+  // several plates per sheet, when it was switched on in the Export screen
+  const nup = exportOptions.format === 'pdf' ? nupOf(mode, exportOptions, w, h) : null;
+  const pages = pageCount(copiesTotal, mode, nup);
 
   const sheet = imp ? currentSheet(imp) : null;
   const nameMissing = !!imp && imp.mapping.name < 0;
@@ -122,7 +127,11 @@ export function ImportScreen() {
 
   // a new file starts at the top again
   useEffect(() => setShown(FIRST_ROWS), [imp]);
-  const grid = 'grid grid-cols-[28px_40px_92px_minmax(0,1.4fr)_minmax(0,1.2fr)_60px_176px] items-center gap-2';
+  const grid = 'grid grid-cols-[22px_28px_40px_92px_minmax(0,1.4fr)_minmax(0,1.2fr)_60px_176px] items-center gap-2';
+  // drag and drop of a row (the grip button); the keyboard uses Alt + arrow keys on the same button
+  const [dragId, setDragId] = useState<string | null>(null);
+  const [overId, setOverId] = useState<string | null>(null);
+  const reordered = people.some((p, i) => i > 0 && p.row < people[i - 1].row);
   const mapSelect = (field: Field, id: string, label: string, optional?: boolean) => (
     <div key={id} className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-[13px] font-medium text-ink2">
@@ -312,6 +321,7 @@ export function ImportScreen() {
               ) : (
                 <>
                   <div className={`${grid} border-b border-line bg-surface2 px-5 py-2.5 text-[12px] font-semibold uppercase tracking-[.04em] text-muted`}>
+                    <span aria-hidden="true" />
                     <input
                       ref={selectAllRef}
                       type="checkbox"
@@ -332,8 +342,53 @@ export function ImportScreen() {
                     <div
                       key={p.id}
                       onClick={() => setPreview(p.id)}
-                      className={`${grid} box-border h-11 cursor-pointer border-b border-line2 px-5 ${p.id === preview?.id ? 'bg-brand-tint' : ''}`}
+                      onDragOver={(e) => {
+                        if (!dragId) return;
+                        e.preventDefault();
+                        if (overId !== p.id) setOverId(p.id);
+                      }}
+                      onDrop={(e) => {
+                        if (!dragId) return;
+                        e.preventDefault();
+                        movePerson(dragId, p.id);
+                        setDragId(null);
+                        setOverId(null);
+                      }}
+                      className={`${grid} box-border h-11 cursor-pointer border-b border-line2 px-5 ${p.id === preview?.id ? 'bg-brand-tint' : ''} ${dragId === p.id ? 'opacity-40' : ''} ${overId === p.id && dragId && dragId !== p.id ? 'shadow-[inset_0_2px_0_var(--color-brand)]' : ''}`}
                     >
+                      <button
+                        type="button"
+                        draggable
+                        onClick={(e) => e.stopPropagation()}
+                        onDragStart={(e) => {
+                          setDragId(p.id);
+                          e.dataTransfer.effectAllowed = 'move';
+                          e.dataTransfer.setData('text/plain', p.id);
+                        }}
+                        onDragEnd={() => {
+                          setDragId(null);
+                          setOverId(null);
+                        }}
+                        onKeyDown={(e) => {
+                          if (!e.altKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+                          e.preventDefault();
+                          nudgePerson(p.id, e.key === 'ArrowUp' ? -1 : 1);
+                          const btn = e.currentTarget;
+                          requestAnimationFrame(() => btn.focus());
+                        }}
+                        aria-label={`Đổi vị trí dòng ${p.row}: kéo thả, hoặc nhấn Alt cùng mũi tên lên hoặc xuống`}
+                        title="Kéo để đổi thứ tự (hoặc Alt + mũi tên)"
+                        className="m-0 flex size-5 cursor-grab items-center justify-center border-0 bg-transparent p-0 text-muted active:cursor-grabbing"
+                      >
+                        <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor" aria-hidden="true">
+                          <circle cx="3" cy="3" r="1.4" />
+                          <circle cx="9" cy="3" r="1.4" />
+                          <circle cx="3" cy="8" r="1.4" />
+                          <circle cx="9" cy="8" r="1.4" />
+                          <circle cx="3" cy="13" r="1.4" />
+                          <circle cx="9" cy="13" r="1.4" />
+                        </svg>
+                      </button>
                       <input
                         type="checkbox"
                         checked={selectedSet.has(p.id)}
@@ -361,6 +416,14 @@ export function ImportScreen() {
                       </span>
                     </div>
                   ))}
+                  {reordered && (
+                    <div className="flex flex-wrap items-center gap-3 border-b border-line2 bg-surface2 px-5 py-2.5 text-[13px] text-ink3">
+                      Danh sách đã đổi thứ tự. File xuất ra theo đúng thứ tự đang hiện.
+                      <button type="button" onClick={resetOrder} className="border-0 bg-transparent p-0 font-semibold text-brand underline">
+                        Trả về thứ tự trong file
+                      </button>
+                    </div>
+                  )}
                   {rows.length > shown && (
                     <div className="flex flex-wrap items-center gap-3 border-b border-line2 bg-surface2 px-5 py-3 text-[13px]">
                       <span className="text-ink3">

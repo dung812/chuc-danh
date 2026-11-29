@@ -41,7 +41,8 @@ npm run check:fonts  # kiểm tra từng font có đủ dấu tiếng Việt (v�
 
 - **Phase 3:**
   - **Xuất file → Tải PDF**: PDF đúng khổ giấy và đúng kích thước mm, chữ là chữ thật (tìm kiếm, copy được), font nhúng sẵn.
-  - 4 kiểu: 1 mặt, 2 mặt (một tờ in hai mặt, mặt sau có thể xoay 180°), Gập đôi (một tờ W × 2H, ô trên xoay 180°, tự chọn A5/A4/A3), 2 trang (dán).
+  - Xếp nhiều biển trên một tờ A4/A3 (chỉ kiểu 1 mặt, PDF và In ngay).
+  - 4 kiểu: 1 mặt, 2 mặt (một tờ in hai mặt, mặt sau có thể xoay 180° và có thể có chữ riêng), Gập đôi (một tờ W × 2H, ô trên xoay 180°, tự chọn A5/A4/A3), 2 trang (dán).
   - Tuỳ chọn: vạch gập, dấu cắt, tràn lề 3 mm. "Số bản" ở màn Từng bảng.
   - **In ngay**: mở hộp thoại in của trình duyệt với khổ giấy đặt sẵn, lề 0, in đúng tỉ lệ.
   - Trước khi xuất hoặc in, app báo nếu font thiếu chữ hoặc còn dòng trống; font cấm nhúng thì không tạo PDF (vẫn in thẳng được).

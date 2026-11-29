@@ -95,6 +95,11 @@ const SHEETS: { name: string; w: number; h: number; orient: 'dọc' | 'ngang' }[
   { name: 'A3', w: 420, h: 297, orient: 'ngang' },
 ];
 
+const paperOfSheet = (s: (typeof SHEETS)[number]): Paper => ({ label: `${s.name} ${s.orient} (${s.w} × ${s.h})`, short: `${s.name} ${s.orient}`, needsA3: s.name === 'A3', tooBig: false, w: s.w, h: s.h });
+
+/** A4 or A3, landscape or portrait. */
+export const standardPaper = (name: 'A4' | 'A3', landscape: boolean): Paper => paperOfSheet(SHEETS.find((s) => s.name === name && (s.orient === 'ngang') === landscape)!);
+
 /** Smallest standard sheet that holds the plate (fold mode needs W x 2H). Same rules as the design. */
 export function choosePaper(w: number, h: number, mode: PrintMode, margin = 0): Paper {
   const fold = mode === 'fold';
@@ -106,7 +111,7 @@ export function choosePaper(w: number, h: number, mode: PrintMode, margin = 0): 
   for (const i of order) {
     const s = SHEETS[i];
     if (fits(s.w, s.h)) {
-      return { label: `${s.name} ${s.orient} (${s.w} × ${s.h})`, short: `${s.name} ${s.orient}`, needsA3: s.name === 'A3', tooBig: false, w: s.w, h: s.h };
+      return paperOfSheet(s);
     }
   }
   return { label: 'lớn hơn A3, cần in khổ lớn', short: 'khổ lớn', needsA3: false, tooBig: true, w: Math.ceil(w + 2 * margin), h: Math.ceil(totalH + 2 * margin) };

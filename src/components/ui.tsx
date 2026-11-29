@@ -52,6 +52,8 @@ export function TextField({
   error,
   placeholder,
   maxLength,
+  suggestions,
+  onBlur,
 }: {
   id: string;
   label: string;
@@ -62,6 +64,9 @@ export function TextField({
   error?: string;
   placeholder?: string;
   maxLength?: number;
+  /** values offered while typing (a <datalist>); anything else can still be typed */
+  suggestions?: string[];
+  onBlur?: () => void;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -76,10 +81,20 @@ export function TextField({
         maxLength={maxLength}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-err` : undefined}
+        list={suggestions ? `${id}-list` : undefined}
+        autoComplete={suggestions ? 'off' : undefined}
+        onBlur={onBlur}
         value={value}
         onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
         className={cx('box-border h-10 w-full rounded-lg bg-white px-3 text-[14px]', error ? 'border-[1.5px] border-err-fg' : 'border border-field')}
       />
+      {suggestions && (
+        <datalist id={`${id}-list`}>
+          {suggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+      )}
       {error && (
         <span id={`${id}-err`} role="alert" className="text-[12px] font-medium text-err-fg">
           {error}
