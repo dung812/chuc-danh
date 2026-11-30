@@ -86,7 +86,6 @@ export function ImportScreen() {
   const { w, h } = plateSizeMm(style);
   const mode = effectiveMode(style);
   const layout = useLayout(style, preview ? contentOf(preview) : { rank: '', name: '', role: '', single: '' });
-  const paper = sheetPaper(w, h, mode, exportOptions);
   const pal = paletteOf(style);
   const sizeLabel = style.presetId === 'custom' ? `${cmText(w)} × ${cmText(h)} cm` : PRESETS.find((x) => x.id === style.presetId)!.label.replace(' *', '');
   const modeName = MODE_NAMES[mode];
@@ -94,6 +93,7 @@ export function ImportScreen() {
   // several plates per sheet, when it was switched on in the Export screen
   const nup = exportOptions.format === 'pdf' ? nupOf(mode, exportOptions, w, h) : null;
   const pages = pageCount(copiesTotal, mode, nup);
+  const paper = nup ? nup.paper : sheetPaper(w, h, mode, exportOptions);
 
   const sheet = imp ? currentSheet(imp) : null;
   const nameMissing = !!imp && imp.mapping.name < 0;

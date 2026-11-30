@@ -1,7 +1,7 @@
 import { hasOwnBack, mergeBack } from './back';
 import { computeLayout, missingField, type PlateLayout } from './layout';
 import { canvasMeasurer, loadFont } from './measure';
-import { nupGrid, pageCount, type NUpGrid, type SheetOptions } from './sheet';
+import { nupGrid, nupSupports, pageCount, type NUpGrid, type SheetOptions } from './sheet';
 import type { Person, PlateContent, PlateStyle, PrintMode } from './types';
 
 /**
@@ -64,10 +64,10 @@ export const totalPages = (items: { copies: number }[], mode: PrintMode, nup: NU
     nup,
   );
 
-/** The grid of "Xếp nhiều biển trên một tờ" when it is switched on and applies (1 mặt, and at least 2 plates fit); otherwise null. */
+/** The grid of "Xếp nhiều biển trên một tờ" when it is switched on and applies (1 mặt or gập đôi, and at least 2 plates fit); otherwise null. */
 export function nupOf(mode: PrintMode, o: SheetOptions & { nup: boolean; nupPaper: 'A4' | 'A3' }, plateW: number, plateH: number): NUpGrid | null {
-  if (!o.nup || mode !== 'single') return null;
-  const g = nupGrid(plateW, plateH, o.nupPaper, o);
+  if (!o.nup || !nupSupports(mode)) return null;
+  const g = nupGrid(plateW, plateH, o.nupPaper, o, mode);
   return g.perPage >= 2 ? g : null;
 }
 

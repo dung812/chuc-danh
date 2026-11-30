@@ -34,6 +34,11 @@ export interface SheetCell extends Rect {
   rotate: boolean;
 }
 
+/** An area painted in the background colour of the plate in `cell` (bleed). */
+export interface Bleed extends Rect {
+  cell: number;
+}
+
 export interface Sheet {
   paper: Paper;
   pageW: number;
@@ -42,12 +47,12 @@ export interface Sheet {
   trim: Rect;
   /** trim grown by the bleed, or null */
   bleed: Rect | null;
-  /** every bleed area to paint: the one above, or one per plate when several plates share the sheet */
-  bleeds: Rect[];
+  /** every bleed area to paint: the one above, or one per plate (per folded card) when several share the sheet */
+  bleeds: Bleed[];
   cells: SheetCell[];
   cropMarks: Seg[];
-  /** dashed line across the plates at the fold */
-  foldLine: Seg | null;
+  /** dashed line across the plates at the fold (one per folded card) */
+  foldLines: Seg[];
   /** short ticks beside the sheet at the fold height */
   foldTicks: Seg[];
 }
@@ -76,12 +81,7 @@ export function computeSheet(plateW: number, plateH: number, mode: PrintMode, o:
   const sheetH = fold ? 2 * plateH : plateH;
   const trim: Rect = { x: (paper.w - plateW) / 2, y: (paper.h - sheetH) / 2, w: plateW, h: sheetH };
 
-  const cells: SheetCell[] = fold
-    ? [
-        { x: trim.x, y: trim.y, w: plateW, h: plateH, rotate: true },
-        { x: trim.x, y: trim.y + plateH, w: plateW, h: plateH, rotate: false },
-      ]
-    : [{ x: trim.x, y: trim.y, w: plateW, h: plateH, rotate: false }];
+  const cells: SheetCell[] = fold ? foldCells(trim.x, trim.y, plateW, plateH) : [{ x: trim.x, y: trim.y, w: plateW, h: plateH, rotate: false }];
 
   const bleed = o.bleed ? { x: trim.x - BLEED_MM, y: trim.y - BLEED_MM, w: trim.w + 2 * BLEED_MM, h: trim.h + 2 * BLEED_MM } : null;
 
@@ -95,16 +95,29 @@ export function computeSheet(plateW: number, plateH: number, mode: PrintMode, o:
     }
   }
 
-  let foldLine: Seg | null = null;
+  const foldLines: Seg[] = [];
   const foldTicks: Seg[] = [];
   if (fold && o.foldLine) {
     const y = trim.y + plateH;
-    foldLine = { x1: trim.x, y1: y, x2: trim.x + trim.w, y2: y };
-    foldTicks.push({ x1: trim.x - FOLD_TICK_GAP_MM - FOLD_TICK_MM, y1: y, x2: trim.x - FOLD_TICK_GAP_MM, y2: y });
-    foldTicks.push({ x1: trim.x + trim.w + FOLD_TICK_GAP_MM, y1: y, x2: trim.x + trim.w + FOLD_TICK_GAP_MM + FOLD_TICK_MM, y2: y });
+    foldLines.push({ x1: trim.x, y1: y, x2: trim.x + trim.w, y2: y });
+    foldTicks.push(...ticksAt(trim.x, trim.x + trim.w, y));
   }
 
-  return { paper, pageW: paper.w, pageH: paper.h, trim, bleed, bleeds: bleed ? [bleed] : [], cells, cropMarks, foldLine, foldTicks };
+  return { paper, pageW: paper.w, pageH: paper.h, trim, bleed, bleeds: bleed ? [{ ...bleed, cell: 0 }] : [], cells, cropMarks, foldLines, foldTicks };
+}
+
+/** The two short ticks left of `left` and right of `right` at the height of a fold. */
+const ticksAt = (left: number, right: number, y: number): Seg[] => [
+  { x1: left - FOLD_TICK_GAP_MM - FOLD_TICK_MM, y1: y, x2: left - FOLD_TICK_GAP_MM, y2: y },
+  { x1: right + FOLD_TICK_GAP_MM, y1: y, x2: right + FOLD_TICK_GAP_MM + FOLD_TICK_MM, y2: y },
+];
+
+/** The two plates of a folded card stacked in a cell of plateW x 2·plateH: the top one turned by 180°. */
+function foldCells(x: number, y: number, plateW: number, plateH: number): SheetCell[] {
+  return [
+    { x, y, w: plateW, h: plateH, rotate: true },
+    { x, y: y + plateH, w: plateW, h: plateH, rotate: false },
+  ];
 }
 
 /* ───────────── several plates on one sheet ("Xếp nhiều biển trên một tờ") ───────────── */
@@ -118,46 +131,64 @@ export interface NUpGrid {
   paper: Paper;
   cols: number;
   rows: number;
-  /** plates per sheet */
+  /** plates per sheet (folded cards when `fold`) */
   perPage: number;
   /** space between two plates, mm */
   gap: number;
   /** top-left corner of the first plate */
   x0: number;
   y0: number;
+  /** "Gập đôi": each cell of the grid is a folded card, plateW x 2·plateH (top half turned by 180°) */
+  fold: boolean;
 }
 
-/** Blank space around the plates: room for the marks, never less than what most printers cannot reach. */
-export const nupMargin = (o: SheetOptions): number => (o.crop ? 8 : 5);
+/** Print modes that can put several plates on one sheet: 1 mặt, and gập đôi (each plate is a card of two halves). */
+export const nupSupports = (mode: PrintMode): boolean => mode === 'single' || mode === 'fold';
+
+/** Blank space around the plates: room for the marks (fold ticks included), never less than what most printers cannot reach. */
+export const nupMargin = (o: SheetOptions, mode: PrintMode = 'single'): number =>
+  Math.max(o.crop ? 8 : 5, mode === 'fold' && o.foldLine ? FOLD_TICK_MM + FOLD_TICK_GAP_MM + 0.5 : 0);
 /** Space between plates: the bleed of both sides plus a little, or room for the marks. */
 export const nupGap = (o: SheetOptions): number => (o.bleed ? 2 * BLEED_MM + 2 : o.crop ? 6 : 4);
 
-/** The sheet of the chosen size (A4 or A3, whichever way up fits more plates; landscape on a tie). perPage is 0 when not even one fits. */
-export function nupGrid(plateW: number, plateH: number, name: 'A4' | 'A3', o: SheetOptions): NUpGrid {
-  const m = nupMargin(o);
+/**
+ * The sheet of the chosen size (A4 or A3, whichever way up fits more plates; landscape on a tie). perPage is 0 when
+ * not even one fits. "Gập đôi": the grid holds folded cards (plateW x 2·plateH).
+ */
+export function nupGrid(plateW: number, plateH: number, name: 'A4' | 'A3', o: SheetOptions, mode: PrintMode = 'single'): NUpGrid {
+  const fold = mode === 'fold';
+  const unitH = fold ? 2 * plateH : plateH;
+  const m = nupMargin(o, mode);
   const gap = nupGap(o);
   let best: NUpGrid | null = null;
   for (const landscape of [true, false]) {
     const paper = standardPaper(name, landscape);
     const cols = Math.max(0, Math.floor((paper.w - 2 * m + gap) / (plateW + gap)));
-    const rows = Math.max(0, Math.floor((paper.h - 2 * m + gap) / (plateH + gap)));
-    const used = { w: cols * plateW + (cols - 1) * gap, h: rows * plateH + (rows - 1) * gap };
-    const g: NUpGrid = { paper, cols, rows, perPage: cols * rows, gap, x0: (paper.w - used.w) / 2, y0: (paper.h - used.h) / 2 };
+    const rows = Math.max(0, Math.floor((paper.h - 2 * m + gap) / (unitH + gap)));
+    const used = { w: cols * plateW + (cols - 1) * gap, h: rows * unitH + (rows - 1) * gap };
+    const g: NUpGrid = { paper, cols, rows, perPage: cols * rows, gap, x0: (paper.w - used.w) / 2, y0: (paper.h - used.h) / 2, fold };
     if (!best || g.perPage > best.perPage) best = g;
   }
   return best!;
 }
 
-/** One sheet of a grid with its first `count` plates (the last sheet of a job is often not full). */
+/**
+ * One sheet of a grid with its first `count` plates (the last sheet of a job is often not full). With a fold grid each
+ * plate is a folded card: two cells (top one turned), one bleed, crop marks around the card, a fold line across it
+ * and, when asked, ticks in the margin left and right of every row.
+ */
 export function nupSheet(plateW: number, plateH: number, grid: NUpGrid, count: number, o: SheetOptions): Sheet {
-  const cells: SheetCell[] = [];
+  const unitH = grid.fold ? 2 * plateH : plateH;
+  const units: Rect[] = [];
   for (let i = 0; i < Math.min(count, grid.perPage); i++) {
-    cells.push({ x: grid.x0 + (i % grid.cols) * (plateW + grid.gap), y: grid.y0 + Math.floor(i / grid.cols) * (plateH + grid.gap), w: plateW, h: plateH, rotate: false });
+    units.push({ x: grid.x0 + (i % grid.cols) * (plateW + grid.gap), y: grid.y0 + Math.floor(i / grid.cols) * (unitH + grid.gap), w: plateW, h: unitH });
   }
-  const bleeds: Rect[] = o.bleed ? cells.map((c) => ({ x: c.x - BLEED_MM, y: c.y - BLEED_MM, w: c.w + 2 * BLEED_MM, h: c.h + 2 * BLEED_MM })) : [];
+  const per = grid.fold ? 2 : 1;
+  const cells: SheetCell[] = units.flatMap((u) => (grid.fold ? foldCells(u.x, u.y, plateW, plateH) : [{ ...u, rotate: false }]));
+  const bleeds: Bleed[] = o.bleed ? units.map((u, i) => ({ x: u.x - BLEED_MM, y: u.y - BLEED_MM, w: u.w + 2 * BLEED_MM, h: u.h + 2 * BLEED_MM, cell: i * per })) : [];
   const cropMarks: Seg[] = [];
   if (o.crop) {
-    for (const c of cells) {
+    for (const c of units) {
       for (const [cx, sx] of [[c.x, -1], [c.x + c.w, 1]] as const) {
         for (const [cy, sy] of [[c.y, -1], [c.y + c.h, 1]] as const) {
           cropMarks.push({ x1: cx + sx * NUP_CROP_OFFSET_MM, y1: cy, x2: cx + sx * (NUP_CROP_OFFSET_MM + NUP_CROP_LENGTH_MM), y2: cy });
@@ -166,9 +197,17 @@ export function nupSheet(plateW: number, plateH: number, grid: NUpGrid, count: n
       }
     }
   }
-  const last = cells[cells.length - 1];
-  const trim: Rect = cells.length ? { x: grid.x0, y: grid.y0, w: grid.cols * plateW + (grid.cols - 1) * grid.gap, h: last.y + plateH - grid.y0 } : { x: 0, y: 0, w: 0, h: 0 };
-  return { paper: grid.paper, pageW: grid.paper.w, pageH: grid.paper.h, trim, bleed: null, bleeds, cells, cropMarks, foldLine: null, foldTicks: [] };
+  const foldLines: Seg[] = [];
+  const foldTicks: Seg[] = [];
+  if (grid.fold && o.foldLine && units.length) {
+    for (const u of units) foldLines.push({ x1: u.x, y1: u.y + plateH, x2: u.x + u.w, y2: u.y + plateH });
+    // every card of a row folds at the same height: ticks only in the outer margin, where they cannot touch a plate
+    const right = grid.x0 + grid.cols * plateW + (grid.cols - 1) * grid.gap;
+    for (const y of new Set(units.map((u) => u.y + plateH))) foldTicks.push(...ticksAt(grid.x0, right, y));
+  }
+  const last = units[units.length - 1];
+  const trim: Rect = units.length ? { x: grid.x0, y: grid.y0, w: grid.cols * plateW + (grid.cols - 1) * grid.gap, h: last.y + unitH - grid.y0 } : { x: 0, y: 0, w: 0, h: 0 };
+  return { paper: grid.paper, pageW: grid.paper.w, pageH: grid.paper.h, trim, bleed: null, bleeds, cells, cropMarks, foldLines, foldTicks };
 }
 
 /** A page to print: its geometry and the plate in each cell. */
@@ -187,17 +226,19 @@ export interface PlanItem {
 
 /**
  * Every page of a job, in print order. The PDF and the print view both walk this list, so they cannot disagree.
- * Without `nup`: each copy gives pagesPerCopy() pages (front and back for "2 mặt"). With `nup` (1 mặt only): the plates
- * of all copies fill the grid sheet after sheet, in list order.
+ * Without `nup`: each copy gives pagesPerCopy() pages (front and back for "2 mặt"). With `nup` (1 mặt or gập đôi):
+ * the plates (folded cards) of all copies fill the grid sheet after sheet, in list order.
  */
 export function planPages(items: PlanItem[], mode: PrintMode, o: SheetOptions, nup: NUpGrid | null = null): PlannedPage[] {
   const pages: PlannedPage[] = [];
-  if (nup && nup.perPage > 0 && mode === 'single') {
+  if (useGrid(mode, nup)) {
     const plates = items.flatMap((it) => Array.from({ length: Math.max(1, Math.floor(it.copies)) }, () => it.layout));
     const full = plates.length ? nupSheet(plates[0].w, plates[0].h, nup, nup.perPage, o) : null;
     for (let i = 0; i < plates.length; i += nup.perPage) {
       const chunk = plates.slice(i, i + nup.perPage);
-      pages.push({ sheet: chunk.length === nup.perPage && full ? full : nupSheet(chunk[0].w, chunk[0].h, nup, chunk.length, o), layouts: chunk });
+      const sheet = chunk.length === nup.perPage && full ? full : nupSheet(chunk[0].w, chunk[0].h, nup, chunk.length, o);
+      // a folded card has two cells, both showing its plate
+      pages.push({ sheet, layouts: nup.fold ? chunk.flatMap((l) => [l, l]) : chunk });
     }
     return pages;
   }
@@ -213,9 +254,12 @@ export function planPages(items: PlanItem[], mode: PrintMode, o: SheetOptions, n
   return pages;
 }
 
+/** A grid is used only for the mode it was made for (1 mặt or gập đôi); otherwise it is ignored. */
+const useGrid = (mode: PrintMode, nup: NUpGrid | null): nup is NUpGrid => !!nup && nup.perPage > 0 && nupSupports(mode) && nup.fold === (mode === 'fold');
+
 /** Pages of `plates` plates (copies already counted): one copy gives pagesPerCopy() pages, a grid fits perPage plates per page. */
 export const pageCount = (plates: number, mode: PrintMode, nup: NUpGrid | null = null): number =>
-  nup && nup.perPage > 0 && mode === 'single' ? Math.ceil(plates / nup.perPage) : plates * pagesPerCopy(mode);
+  useGrid(mode, nup) ? Math.ceil(plates / nup.perPage) : plates * pagesPerCopy(mode);
 
 /** Number of pages one copy of a plate produces. */
 export const pagesPerCopy = (mode: PrintMode): number => (mode === 'double' || mode === 'duplex' ? 2 : 1);

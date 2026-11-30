@@ -7,7 +7,7 @@ import { effectiveMode, MODE_NAMES, nupOf, safeFileName } from '../lib/export';
 import { pixelsFor } from '../lib/files/png';
 import { getFont } from '../lib/fonts';
 import { paletteOf } from '../lib/palettes';
-import { computeSheet, duplexEdge, nupGrid, pageCount, sheetMargin, sheetPaper } from '../lib/sheet';
+import { computeSheet, duplexEdge, nupGrid, nupSupports, pageCount, sheetMargin, sheetPaper } from '../lib/sheet';
 import { cmText, PRESETS, plateSizeMm } from '../lib/size';
 import { useStore, type ExportFormat } from '../store';
 
@@ -50,9 +50,18 @@ export function ExportScreen() {
   const rgb = ex.color === 'rgb' || !pdfLike;
   const { w, h } = plateSizeMm(style);
   const marks = { foldLine: ex.foldLine, crop: ex.crop, bleed: ex.bleed };
-  // several plates per sheet: only for a PDF of 1 mặt plates (a ZIP holds one file per person)
-  const nupApplies = mode === 'single' && ex.format === 'pdf';
-  const nupInfo = nupGrid(w, h, ex.nupPaper, marks);
+  // several plates per sheet: only for a PDF of 1 mặt or gập đôi plates (a ZIP holds one file per person)
+  const nupApplies = nupSupports(mode) && ex.format === 'pdf';
+  const nupInfo = nupGrid(w, h, ex.nupPaper, marks, mode);
+  const nupA3 = nupGrid(w, h, 'A3', marks, mode).perPage;
+  const fold = mode === 'fold';
+  const nupText = !nupSupports(mode)
+    ? 'chỉ dùng cho PDF kiểu 1 mặt hoặc gập đôi (hiện đang chọn kiểu khác)'
+    : ex.format !== 'pdf'
+      ? 'chỉ dùng cho định dạng PDF · 1 file gộp'
+      : nupInfo.perPage < 2
+        ? `${fold ? `biển gập đôi (khi mở ra ${cmText(w)} × ${cmText(2 * h)} cm)` : 'biển này'} quá lớn: tờ ${ex.nupPaper} chỉ xếp được ${nupInfo.perPage} biển${ex.nupPaper === 'A4' && nupA3 >= 2 ? `; chọn A3 để xếp ${nupA3} biển` : ''}`
+        : `mỗi tờ ${nupInfo.paper.short} xếp ${nupInfo.cols} × ${nupInfo.rows} = ${nupInfo.perPage} biển${fold ? ' gập đôi, có dấu cắt quanh từng biển' : ', có dấu cắt giữa các biển'}`;
   const nup = nupApplies ? nupOf(mode, { ...marks, nup: ex.nup, nupPaper: ex.nupPaper }, w, h) : null;
   const pages = pageCount(copiesTotal, mode, nup);
   const paper = nup ? nup.paper : sheetPaper(w, h, mode, marks);
@@ -167,11 +176,7 @@ export function ExportScreen() {
             ex.nup,
             () => patch({ nup: !ex.nup, ...(ex.nup ? {} : { crop: true }) }),
             'Xếp nhiều biển trên một tờ',
-            !nupApplies
-              ? 'chỉ dùng cho PDF kiểu 1 mặt (hiện đang chọn kiểu khác)'
-              : nupInfo.perPage < 2
-                ? `biển này quá lớn: tờ ${ex.nupPaper} chỉ xếp được ${nupInfo.perPage} biển`
-                : `mỗi tờ ${nupInfo.paper.short} xếp ${nupInfo.cols} × ${nupInfo.rows} = ${nupInfo.perPage} biển, có dấu cắt giữa các biển`,
+            nupText,
             !nupApplies,
           )}
           {ex.nup && nupApplies && (

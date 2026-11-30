@@ -20,12 +20,14 @@ function PageSvg({ layouts, sheet }: { layouts: PlateLayout[]; sheet: Sheet }) {
   return (
     <svg width="100%" height="100%" viewBox={`0 0 ${sheet.pageW} ${sheet.pageH}`} className="block">
       {sheet.bleeds.map((b, i) => (
-        <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill={layoutAt(i).bg} />
+        <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill={layoutAt(b.cell).bg} />
       ))}
       {sheet.cells.map((c, i) => (
         <PlateGroup key={i} layout={layoutAt(i)} x={c.x} y={c.y} rotate={c.rotate} hints={false} />
       ))}
-      {sheet.foldLine && <Line s={sheet.foldLine} color="#fff" width={0.5} dash="3 2" />}
+      {sheet.foldLines.map((f, i) => (
+        <Line key={i} s={f} color="#fff" width={0.5} dash="3 2" />
+      ))}
       {sheet.foldTicks.map((t, i) => (
         <Line key={i} s={t} color="#000" width={HAIR} />
       ))}

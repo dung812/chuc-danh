@@ -44,6 +44,7 @@ Việc này chỉ làm được trên máy in thật. Mất khoảng 15 phút. C
 2. In ở 100%. Đo bằng thước: mỗi biển đúng 90 × 54 mm (lệch không quá 1 mm); các biển cách nhau đều; dấu cắt nằm ở góc từng biển.
 3. Cắt theo dấu cắt bằng dao hoặc kéo: không dính chữ, không còn viền trắng nếu đã bật Tràn lề 3 mm.
 4. Thử thêm: danh sách Excel 20 người với khổ A3; tờ cuối chưa đầy có đúng số biển không.
+5. Gập đôi: chọn kiểu **Gập đôi**, kích thước 9 × 5,4 cm, Số bản 4, bật **Vạch gập ở giữa**, tick **Xếp nhiều biển trên một tờ** (A4: 4 biển). In 100%, cắt theo dấu cắt rồi gập theo vạch: hai nửa khớp nhau, chữ cả hai mặt đều đứng đúng chiều khi biển dựng lên.
 
 ## Ghi nhận cho người làm app
 - Máy in (hãng, model), loại giấy, trình duyệt dùng: ______________

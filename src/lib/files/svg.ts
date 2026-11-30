@@ -68,7 +68,7 @@ export function plateSvg(layout: PlateLayout, mode: PrintMode, options: SheetOpt
     out.push('</g>');
   }
 
-  if (sheet.foldLine) line(sheet.foldLine, '#FFFFFF', 0.5, '3 2');
+  for (const f of sheet.foldLines) line(f, '#FFFFFF', 0.5, '3 2');
   for (const t of sheet.foldTicks) line(t, '#000000', HAIR);
   for (const k of sheet.cropMarks) line(k, '#000000', HAIR);
   out.push('</svg>');

@@ -84,9 +84,10 @@ describe('sheet geometry', () => {
     const s = computeSheet(240, 125, 'single', o);
     expect(s.bleed).toEqual({ x: s.trim.x - 3, y: s.trim.y - 3, w: 246, h: 131 });
     expect(s.cropMarks).toHaveLength(8);
-    expect(s.foldLine).toBeNull();
+    expect(s.foldLines).toEqual([]);
     const f = computeSheet(240, 125, 'fold', o);
-    expect(f.foldLine!.y1).toBe(f.trim.y + 125);
+    expect(f.foldLines).toHaveLength(1);
+    expect(f.foldLines[0].y1).toBe(f.trim.y + 125);
     expect(f.foldTicks).toHaveLength(2);
   });
   it('picks a bigger paper when the marks would not fit', () => {

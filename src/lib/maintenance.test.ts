@@ -124,11 +124,63 @@ describe('several plates on one sheet', () => {
     expect(nupOf('single', { ...none, nup: true, nupPaper: 'A4' }, 240, 125)).toBeNull(); // one per sheet is not "several"
     expect(nupOf('single', { ...none, nup: true, nupPaper: 'A3' }, 240, 125)?.perPage).toBe(3);
   });
-  it('applies only when switched on and for 1 mặt', () => {
+  it('applies only when switched on and for 1 mặt or gập đôi', () => {
     const on = { ...none, nup: true, nupPaper: 'A4' as const };
     expect(nupOf('single', on, 90, 54)?.perPage).toBe(10);
+    expect(nupOf('fold', on, 90, 54)?.perPage).toBe(4);
     expect(nupOf('single', { ...on, nup: false }, 90, 54)).toBeNull();
-    for (const m of ['duplex', 'fold', 'double'] as const) expect(nupOf(m, on, 90, 54)).toBeNull();
+    for (const m of ['duplex', 'double'] as const) expect(nupOf(m, on, 90, 54)).toBeNull();
+  });
+  it('gập đôi: each plate is a folded card (plate x 2), top half turned, one bleed and one set of marks per card', () => {
+    const g = nupGrid(90, 54, 'A4', none, 'fold');
+    expect([g.paper.short, g.cols, g.rows, g.perPage, g.fold]).toEqual(['A4 dọc', 2, 2, 4, true]);
+    const o: SheetOptions = { foldLine: true, crop: true, bleed: true };
+    const go = nupGrid(90, 54, 'A4', o, 'fold');
+    const sheet = nupSheet(90, 54, go, 3, o);
+    expect(sheet.cells).toHaveLength(6);
+    expect(sheet.cells.map((c) => c.rotate)).toEqual([true, false, true, false, true, false]);
+    // the two halves of a card touch at the fold
+    expect(sheet.cells[1].y).toBe(sheet.cells[0].y + 54);
+    expect(sheet.cells[1].x).toBe(sheet.cells[0].x);
+    expect(sheet.bleeds.map((b) => [b.cell, b.h])).toEqual([[0, 114], [2, 114], [4, 114]]);
+    expect(sheet.cropMarks).toHaveLength(3 * 8);
+    expect(sheet.foldLines).toHaveLength(3);
+    expect(sheet.foldLines[0].y1).toBe(sheet.cells[1].y);
+    // ticks in the outer margin only: one pair per row of cards, never over a plate, never off the paper
+    expect(sheet.foldTicks).toHaveLength(2 * 2);
+    for (const t of sheet.foldTicks) {
+      for (const x of [t.x1, t.x2]) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(go.paper.w);
+        for (const c of sheet.cells) expect(x > c.x && x < c.x + c.w && t.y1 > c.y && t.y1 < c.y + c.h).toBe(false);
+      }
+    }
+    // cards stay inside the paper with the margin, and never overlap
+    for (const c of sheet.cells) {
+      expect(c.x).toBeGreaterThanOrEqual(5);
+      expect(c.y + c.h).toBeLessThanOrEqual(go.paper.h - 5);
+    }
+  });
+  it('gập đôi 15 x 9 cm: A4 holds only one card (15 x 18 cm), A3 holds two', () => {
+    const on = { ...none, crop: true, nup: true };
+    expect(nupGrid(150, 90, 'A4', on, 'fold').perPage).toBe(1);
+    expect(nupOf('fold', { ...on, nupPaper: 'A4' }, 150, 90)).toBeNull();
+    const a3 = nupOf('fold', { ...on, nupPaper: 'A3' }, 150, 90)!;
+    expect([a3.paper.short, a3.cols, a3.rows]).toEqual(['A3 ngang', 2, 1]);
+  });
+  it('gập đôi: planned pages show each plate in both halves of its card', () => {
+    const a = layoutOf(undefined, { name: 'A' });
+    const b = layoutOf(undefined, { name: 'B' });
+    const g = nupGrid(90, 54, 'A4', none, 'fold');
+    const pages = planPages([{ layout: a, copies: 2 }, { layout: b, copies: 3 }], 'fold', none, g);
+    expect(pages).toHaveLength(2);
+    expect(pages[0].layouts).toEqual([a, a, a, a, b, b, b, b]);
+    expect(pages[1].layouts).toEqual([b, b]);
+    expect(pages[1].sheet.cells).toHaveLength(2);
+    expect(pageCount(5, 'fold', g)).toBe(2);
+    // a grid made for another mode is ignored
+    expect(pageCount(5, 'single', g)).toBe(5);
+    expect(pageCount(5, 'fold', nupGrid(90, 54, 'A4', none))).toBe(5);
   });
   it('plates of all copies fill the sheets in list order; the last sheet is partly filled', () => {
     const a = layoutOf(undefined, { name: 'A' });

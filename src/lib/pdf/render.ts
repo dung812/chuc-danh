@@ -31,7 +31,7 @@ export interface PdfJob {
   items: PdfItem[];
   mode: PrintMode;
   options: SheetOptions;
-  /** several plates per sheet ("1 mặt" only): the grid; see planPages */
+  /** several plates per sheet (1 mặt or gập đôi): the grid; see planPages */
   nup?: NUpGrid | null;
   title?: string;
   /** colour operators: DeviceRGB (default) or DeviceCMYK (see docs/COLOR.md for the conversion) */
@@ -145,7 +145,7 @@ async function drawPage(page: PDFPage, sheet: Sheet, layouts: PlateLayout[], fac
   const layoutAt = (i: number) => layouts[Math.min(i, layouts.length - 1)];
 
   // one bleed area per plate (or one for the whole sheet of a folded card): painted in the background colour of its plate
-  sheet.bleeds.forEach((b, i) => page.drawRectangle({ x: X(b.x), y: Y(b.y + b.h), width: pt(b.w), height: pt(b.h), color: colors.of(layoutAt(i).bg) }));
+  sheet.bleeds.forEach((b) => page.drawRectangle({ x: X(b.x), y: Y(b.y + b.h), width: pt(b.w), height: pt(b.h), color: colors.of(layoutAt(b.cell).bg) }));
 
   for (const [cellIndex, cell] of sheet.cells.entries()) {
     const layout = layoutAt(cellIndex);
@@ -184,7 +184,7 @@ async function drawPage(page: PDFPage, sheet: Sheet, layouts: PlateLayout[], fac
   const stroke = (s: Seg, color: Color, width: number, dash?: number[]) =>
     page.drawLine({ start: { x: X(s.x1), y: Y(s.y1) }, end: { x: X(s.x2), y: Y(s.y2) }, color, thickness: width, dashArray: dash, lineCap: LineCapStyle.Butt });
 
-  if (sheet.foldLine) stroke(sheet.foldLine, colors.white, pt(0.5), [pt(3), pt(2)]);
+  for (const f of sheet.foldLines) stroke(f, colors.white, pt(0.5), [pt(3), pt(2)]);
   for (const t of sheet.foldTicks) stroke(t, colors.black, 0.5);
   for (const m of sheet.cropMarks) stroke(m, colors.black, 0.5);
 }

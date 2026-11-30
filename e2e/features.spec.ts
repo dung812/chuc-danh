@@ -173,6 +173,43 @@ test.describe('several plates on one sheet', () => {
     expect((await pdfInfo((await download(page)).bytes)).pages).toBe(14); // 7 copies x front and back
   });
 
+  test('"Gập đôi": folded cards share a sheet, each plate printed on both halves; a card too big on A4 points to A3', async ({ page }) => {
+    await page.getByRole('button', { name: 'Gập đôi' }).click();
+    await smallCard(page);
+    await importRows(page, listRows(5));
+    await page.getByRole('button', { name: /Xuất 5 bảng đã chọn/ }).click();
+    await expect(page.getByText('1 file PDF, 5 trang')).toBeVisible();
+    await page.getByLabel(/Xếp nhiều biển trên một tờ/).check();
+    await expect(page.getByText(/mỗi tờ A4 dọc xếp 2 × 2 = 4 biển gập đôi/)).toBeVisible();
+    await expect(page.getByText('1 file PDF, 2 trang')).toBeVisible();
+    await expect(page.getByText(/4 biển\/tờ · giấy A4 dọc/)).toBeVisible();
+    await page.getByLabel(/Vạch gập ở giữa/).check();
+    const info = await pdfInfo((await download(page)).bytes);
+    expect(info.pages).toBe(2);
+    expect(info.sizes).toEqual([[210, 297], [210, 297]]);
+    expect(plateCount(info.texts)).toEqual([8, 2]); // both halves of every card
+    expect(flat(info.texts[1])).toContain('NGƯỜISỐ5');
+  });
+
+  test('"Gập đôi" 15 x 9 cm: one folded card per A4 (it opens to 15 x 18 cm), two per A3', async ({ page }) => {
+    await page.getByRole('button', { name: 'Gập đôi' }).click();
+    await page.fill('#wcm', '15');
+    await page.fill('#hcm', '9');
+    await page.getByLabel('Số bản').fill('3');
+    await goExport(page);
+    await page.getByLabel(/Xếp nhiều biển trên một tờ/).check();
+    await expect(page.getByText(/biển gập đôi \(khi mở ra 15 × 18 cm\) quá lớn: tờ A4 chỉ xếp được 1 biển; chọn A3 để xếp 2 biển/)).toBeVisible();
+    await expect(page.getByText('1 file PDF, 3 trang')).toBeVisible();
+    await page.getByRole('button', { name: 'A3', exact: true }).click();
+    await expect(page.getByText(/mỗi tờ A3 ngang xếp 2 × 1 = 2 biển gập đôi/)).toBeVisible();
+    await expect(page.getByText('1 file PDF, 2 trang')).toBeVisible();
+    const a3 = await pdfInfo((await download(page)).bytes);
+    expect(a3.pages).toBe(2);
+    expect(a3.sizes).toEqual([[420, 297], [420, 297]]);
+    expect((flat(a3.texts[0]).match(/TRẦNVĂNAN/g) ?? []).length).toBe(4); // 2 cards x 2 halves
+    expect((flat(a3.texts[1]).match(/TRẦNVĂNAN/g) ?? []).length).toBe(2);
+  });
+
   test('"In ngay" prints the same sheets', async ({ page }) => {
     await page.evaluate(() => {
       (window as unknown as { __prints: number }).__prints = 0;
