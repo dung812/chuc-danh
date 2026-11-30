@@ -63,7 +63,7 @@ Cloudflare builds and publishes by itself (1 to 3 minutes). People who already h
 ## Deploy from this computer (no GitHub needed)
 The live site is a **Worker** named `bienchucdanh` serving `dist/` as static assets, configured by `wrangler.jsonc` (no Worker script). It can be updated straight from this computer, for example while the GitHub connection is broken (a flagged GitHub account cannot authorize Cloudflare, and builds then fail with "The project is linked to a repository that no longer exists").
 
-1. **Node 22** is required: Wrangler 4 needs Node ≥ 22.12 (`.nvmrc` says 22). Check with `node --version`; install the LTS from <https://nodejs.org> if it is older. Without upgrading, the one-off form `npm run build && npx -p node@22 -p wrangler@4 wrangler deploy` also works.
+1. Wrangler 4 needs a recent Node, but `npm run deploy` already runs it under a temporary Node 22 (`npx -p node@22`), so the local Node (even 18) does not matter; installing Node 22 is optional (`.nvmrc` says 22).
 2. Once per computer: `npx wrangler@4 login` (opens the browser, log in to the Cloudflare account that owns the Worker, allow).
 3. Every update: `npm run deploy` (= `npm run build` + `wrangler deploy`). It uploads only the files that changed and prints the address when done.
 4. Check the site as in "Check the live site" above. Rollback works the same way (Deployments).

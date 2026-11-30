@@ -11,11 +11,14 @@ function Line({ s, color, width, dash }: { s: Seg; color: string; width: number;
   return <line x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} stroke={color} strokeWidth={width} strokeDasharray={dash} />;
 }
 
-/** One printed page, drawn from the same Sheet geometry the PDF uses. SVG sized in mm, so 100% print scale is true size. */
+/**
+ * One printed page, drawn from the same Sheet geometry the PDF uses. The SVG fills its page box (100% x 100%) and its
+ * viewBox is the paper in mm, so the plate is true size whatever the dialog's "Tỷ lệ" says.
+ */
 function PageSvg({ layouts, sheet }: { layouts: PlateLayout[]; sheet: Sheet }) {
   const layoutAt = (i: number) => layouts[Math.min(i, layouts.length - 1)];
   return (
-    <svg width={`${sheet.pageW}mm`} height={`${sheet.pageH}mm`} viewBox={`0 0 ${sheet.pageW} ${sheet.pageH}`} className="block">
+    <svg width="100%" height="100%" viewBox={`0 0 ${sheet.pageW} ${sheet.pageH}`} className="block">
       {sheet.bleeds.map((b, i) => (
         <rect key={i} x={b.x} y={b.y} width={b.w} height={b.h} fill={layoutAt(i).bg} />
       ))}
@@ -35,7 +38,10 @@ function PageSvg({ layouts, sheet }: { layouts: PlateLayout[]; sheet: Sheet }) {
 
 /**
  * Hidden on screen; while a print job is set it is the only thing the browser prints.
- * `@page` carries the paper size and a 0 margin, so the page is the sheet and nothing is rescaled.
+ * `@page` carries the paper size and a 0 margin, so the page is the sheet. Each `.print-page` is exactly one page box
+ * (100vw x 100vh in print, see index.css), never a size in mm: with a custom scale in the dialog (say 107%) a page
+ * sized in mm spilled onto a second, nearly blank page, so "2 mặt" put each front's spill on its back and every sheet
+ * came out printed on one side only.
  */
 export function PrintRoot() {
   const job = useStore((s) => s.printJob);
@@ -78,7 +84,7 @@ export function PrintRoot() {
     <div className="print-root" aria-hidden="true">
       <style>{`@page { size: ${first.pageW}mm ${first.pageH}mm; margin: 0 }`}</style>
       {pages.map((pg, p) => (
-        <div key={p} className="print-page" style={{ width: `${first.pageW}mm`, height: `${first.pageH}mm` }}>
+        <div key={p} className="print-page">
           <PageSvg layouts={pg.layouts} sheet={pg.sheet} />
         </div>
       ))}

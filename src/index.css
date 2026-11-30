@@ -91,8 +91,11 @@ body {
   body.printing .print-root {
     display: block;
   }
+  /* one page box per page, whatever the print scale (PrintRoot.tsx explains why not mm) */
   .print-page {
     position: relative;
+    width: 100vw;
+    height: 100vh;
     overflow: hidden;
     break-after: page;
     -webkit-print-color-adjust: exact;

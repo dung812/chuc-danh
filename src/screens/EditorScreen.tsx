@@ -812,9 +812,9 @@ function PreviewPane() {
         <div className="no-print flex items-start gap-3 border-t border-[#f0dc9b] bg-[#fff8e1] px-6 py-3 text-[13px] leading-normal text-ink2">
           <span className="flex-1">
             Hộp thoại in của trình duyệt: khổ giấy {paper.label} đã đặt sẵn, lề
-            0. Bạn chọn máy in, bật <strong>In màu</strong>, để tỉ lệ{" "}
-            <strong>100%</strong> (không chọn "Vừa trang"), rồi in thử 1 tờ
-            trước.
+            0, bảng luôn in đúng kích thước (không cần chỉnh tỉ lệ). Bạn chọn
+            máy in, bật <strong>In màu</strong>, để <strong>Lề</strong> là
+            "Mặc định", rồi in thử 1 tờ trước.
           </span>
           <button
             type="button"

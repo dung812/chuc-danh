@@ -13,7 +13,7 @@
     "e2e": "npm run build && playwright test",
     "e2e:only": "playwright test",
     "serve:dist": "node scripts/serve-dist.mjs",
-    "deploy": "npm run build && npx --yes wrangler@4 deploy",
+    "deploy": "npm run build && npx --yes -p node@22 -p wrangler@4 wrangler deploy",
     "pack:offline": "npm run build && node scripts/pack-offline.mjs"
   },
   "dependencies": {

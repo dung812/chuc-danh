@@ -111,6 +111,37 @@ export async function pdfInfo(bytes: Uint8Array): Promise<PdfInfo> {
   };
 }
 
+/**
+ * Boxes (mm, from the top-left corner of the page) of the paths drawn on one page that are wider than `minW` mm: lets a
+ * test measure where a plate really lands on paper.
+ */
+export async function pdfBoxes(bytes: Uint8Array, pageNo = 1, minW = 50): Promise<{ x: number; y: number; w: number; h: number }[]> {
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes), verbosity: 0, isEvalSupported: false }).promise;
+  const page = await doc.getPage(pageNo);
+  const pageH = page.getViewport({ scale: 1 }).height;
+  const ops = await page.getOperatorList();
+  const mul = (m: number[], n: number[]) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+  const mm = (pt: number) => +((pt * 25.4) / 72).toFixed(2);
+  let ctm = [1, 0, 0, 1, 0, 0];
+  const stack: number[][] = [];
+  const out: { x: number; y: number; w: number; h: number }[] = [];
+  ops.fnArray.forEach((fn, i) => {
+    const a = ops.argsArray[i];
+    if (fn === pdfjs.OPS.save) stack.push(ctm);
+    else if (fn === pdfjs.OPS.restore) ctm = stack.pop() ?? [1, 0, 0, 1, 0, 0];
+    else if (fn === pdfjs.OPS.transform) ctm = mul(ctm, a);
+    else if (fn === pdfjs.OPS.constructPath) {
+      const b = a.at(-1) as ArrayLike<number> | null; // path bounding box [x0, y0, x1, y1]
+      if (!b || b.length !== 4) return;
+      const xs = [b[0], b[2]].map((x, k) => ctm[0] * x + ctm[2] * [b[1], b[3]][k] + ctm[4]);
+      const ys = [b[1], b[3]].map((y, k) => ctm[1] * [b[0], b[2]][k] + ctm[3] * y + ctm[5]);
+      const box = { x: mm(Math.min(...xs)), y: mm(pageH - Math.max(...ys)), w: mm(Math.abs(xs[1] - xs[0])), h: mm(Math.abs(ys[1] - ys[0])) };
+      if (box.w > minW) out.push(box);
+    }
+  });
+  return out;
+}
+
 export const unzip = (bytes: Uint8Array) => unzipSync(bytes);
 export const utf8 = (b: Uint8Array) => Buffer.from(b).toString('utf8');
 export const pageCount = async (bytes: Uint8Array) => (await PDFDocument.load(bytes, { updateMetadata: false })).getPageCount();

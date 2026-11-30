@@ -1,5 +1,5 @@
 import { Duplex, PDFDocument } from 'pdf-lib';
-import { dlButton, download, expect, flat, format, goExport, importRows, listRows, pageCount, pdfInfo, pngInfo, test, unzip, utf8 } from './helpers';
+import { dlButton, download, expect, flat, format, goExport, importRows, listRows, pageCount, pdfBoxes, pdfInfo, pngInfo, test, unzip, utf8 } from './helpers';
 
 const NAME_TEXT = 'ĐẠITÁNGUYỄNTHỊHOÀNGDIỆPPHÓCHỈHUYTRƯỞNG';
 const fill = async (page: import('@playwright/test').Page) => {
@@ -130,15 +130,24 @@ test.describe('print view ("In ngay")', () => {
       window.print = () => void ((window as unknown as { __prints: number }).__prints += 1);
     });
   });
-  const printed = async (page: import('@playwright/test').Page) => {
+  /** What the browser would print: `scale` is the "Tỷ lệ" box of the print dialog. */
+  const printPdf = async (page: import('@playwright/test').Page, scale = 1) => {
     await page.waitForFunction(() => (window as unknown as { __prints: number }).__prints > 0);
     await page.emulateMedia({ media: 'print' });
-    return pdfInfo(new Uint8Array(await page.pdf({ preferCSSPageSize: true })));
+    return new Uint8Array(await page.pdf({ preferCSSPageSize: true, printBackground: true, scale }));
   };
+  /** Clicks "In ngay" and prints at `scale`: one print job per call (printing ends the job, like the real dialog). */
+  const printAt = async (page: import('@playwright/test').Page, scale: number) => {
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => void ((window as unknown as { __prints: number }).__prints = 0));
+    await page.getByRole('button', { name: /In ngay/ }).click();
+    return printPdf(page, scale);
+  };
+  const printed = async (page: import('@playwright/test').Page) => pdfInfo(await printPdf(page));
 
   test('prints only the plate, on the paper size of the sheet, one page', async ({ page }) => {
     await page.getByRole('button', { name: /In ngay/ }).click();
-    await expect(page.getByText(/để tỉ lệ/)).toBeVisible();
+    await expect(page.getByText(/không cần chỉnh tỉ lệ/)).toBeVisible();
     const i = await printed(page);
     expect(i.pages).toBe(1);
     expect(Math.abs(i.sizes[0][0] - 297)).toBeLessThan(0.3);
@@ -163,22 +172,26 @@ test.describe('print view ("In ngay")', () => {
     expect((await printed(page)).pages).toBe(4);
   });
 
-  test('the SVG that is printed is exactly 240 x 125 mm at the right place on the page', async ({ page }) => {
-    await page.getByRole('button', { name: /In ngay/ }).click();
-    await page.waitForFunction(() => (window as unknown as { __prints: number }).__prints > 0);
-    await page.emulateMedia({ media: 'print' });
-    const r = await page.evaluate(() => {
-      const svg = document.querySelector('.print-root svg')!;
-      const rect = svg.querySelector('rect')!.getBoundingClientRect();
-      const box = svg.getBoundingClientRect();
-      const mm = 96 / 25.4;
-      return { pageW: box.width / mm, plateW: rect.width / mm, plateH: rect.height / mm, x: (rect.x - box.x) / mm, y: (rect.y - box.y) / mm };
-    });
-    expect(r.pageW).toBeCloseTo(297, 1);
-    expect(r.plateW).toBeCloseTo(240, 1);
-    expect(r.plateH).toBeCloseTo(125, 1);
-    expect(r.x).toBeCloseTo(28.5, 1);
-    expect(r.y).toBeCloseTo(42.5, 1);
+  test('the plate is printed exactly 240 x 125 mm at the right place on the page, whatever the print scale', async ({ page }) => {
+    for (const scale of [1, 1.07, 0.9]) {
+      const pdf = await printAt(page, scale);
+      expect((await pdfInfo(pdf)).pages, `scale ${scale}`).toBe(1);
+      const plate = (await pdfBoxes(pdf)).find((b) => b.w < 290)!;
+      expect(plate.w, `scale ${scale}`).toBeCloseTo(240, 0);
+      expect(plate.h, `scale ${scale}`).toBeCloseTo(125, 0);
+      expect(plate.x, `scale ${scale}`).toBeCloseTo(28.5, 0);
+      expect(plate.y, `scale ${scale}`).toBeCloseTo(42.5, 0);
+    }
+  });
+
+  test('2 mặt stays one front and one back page when the print dialog has another scale (107% used to add blank backs)', async ({ page }) => {
+    await page.getByRole('button', { name: '2 mặt', exact: true }).click();
+    for (const scale of [1.07, 0.9]) {
+      const i = await pdfInfo(await printAt(page, scale));
+      expect(i.pages, `scale ${scale}`).toBe(2);
+      expect(i.texts[0], `scale ${scale}`).toContain('TRẦN');
+      expect(i.texts[1], `scale ${scale}`).toBe(i.texts[0]);
+    }
   });
 
   test('the print job is cleaned up after printing', async ({ page }) => {
